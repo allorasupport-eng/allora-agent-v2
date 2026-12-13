@@ -114,6 +114,85 @@ ALLORA is open source; its code is at github.com/surendrarongal74-jpg/allora-age
 4. Keep it light: no more than a few showpiece animations per page, respect prefers-reduced-motion, and lazy-load anything heavy.
 5. Show the result and name the component and source you used so the user can swap it later.`,
   },
+  {
+    name: "Design Inspiration",
+    description: "Find reference websites to match before designing a new site",
+    body: `Before designing, find two or three real websites whose look the user wants, because a reference is the fastest way to get the style right.
+
+1. Ask the user for a site they love. If they have none, ask the industry and mood (bold, minimal, playful, luxury, techy) and search these galleries:
+   - Awwwards (awwwards.com) and CSS Design Awards (cssdesignawards.com): award-winning, motion-heavy sites.
+   - Godly (godly.website), SiteInspire (siteinspire.com), Httpster (httpster.net): curated modern web design.
+   - Land-book (land-book.com), Lapa Ninja (lapa.ninja), One Page Love (onepagelove.com), SaaS Landing Page (saaslandingpage.com): landing pages by category.
+   - Mobbin (mobbin.com) for app screens, Dribbble (dribbble.com) for visual ideas.
+2. Show three candidates with a one-line note on what is worth borrowing from each (type, color, layout, motion) and let the user choose.
+3. Break the chosen reference into a short style guide: fonts, palette, spacing, layout pattern, signature effects. Hand that to the Web Designer and Web Animator skills. Borrow the feel only; never copy text, images, logos or code.`,
+  },
+  {
+    name: "Website Starter Prompt",
+    description: "Turn a rough idea into a complete brief before building a website",
+    body: `Start every website with a full brief so the first version is close to right. Fill in what the user already said, ask only for the missing parts (at most three questions), then show the finished brief and build from it.
+
+Brief template:
+- Project: what the site is and its one-sentence pitch.
+- Audience: who visits and what they care about.
+- Main action: the single thing a visitor should do (sign up, buy, book, download, contact).
+- Pages and sections: for a landing page usually hero, problem, how it works, features, social proof, pricing, FAQ, final call to action, footer.
+- Brand: logo, colors with hex values, fonts, tone of voice. If none, propose them.
+- Reference sites: one to three sites to match (use the Design Inspiration skill if none).
+- Motion: none, subtle, or showpiece (use Web Animator and Animation Library).
+- Tech: plain HTML/CSS/JS, React, Next.js, or the user's existing stack; where it will be hosted.
+- Must haves: SEO title and description, social share image, mobile first, accessibility, analytics, forms.
+
+Then build in this order: layout and real copy, visual design, motion, then the Site QA and Performance check.`,
+  },
+  {
+    name: "Brand Kit",
+    description: "Create a consistent logo, color, font and voice system for a brand",
+    body: `Build a small, usable brand system so every page, app screen and social post looks like the same brand.
+
+1. Start from what exists: logo, product, audience, competitors. Ask for any assets the user has.
+2. Define:
+   - Colors: one primary, one accent, two neutrals, plus success, warning and error. Give hex values and check text contrast passes WCAG AA.
+   - Type: a display font and a text font, with a size scale (for example 12, 14, 16, 20, 24, 32, 48, 64) and weights.
+   - Logo usage: main logo, icon-only mark, minimum size, clear space, light and dark versions.
+   - Shape and spacing: corner radius, shadow style, 4 or 8 point spacing scale.
+   - Voice: three adjectives, words to use and avoid, an example headline and button label.
+3. Output the kit as design tokens (CSS variables or a Tailwind theme) plus a one-page summary the user can share, and apply the tokens to the site or app if one exists.`,
+  },
+  {
+    name: "3D and WebGL",
+    description: "Add interactive 3D scenes, models and shader backgrounds to a site",
+    body: `Add 3D only where it makes the page memorable, such as a hero object that follows the cursor or rotates on scroll.
+
+1. Pick the tool: Spline (spline.design) for no-code scenes embedded with its viewer; Three.js for plain sites; React Three Fiber with drei for React; model-viewer for showing a single GLB product model.
+2. Use optimized assets: GLB or GLTF models compressed with Draco or meshopt, textures under 2048px, total 3D payload ideally under 3 MB.
+3. Common effects: object tilts toward the cursor, rotates or moves with scroll (GSAP ScrollTrigger), animated gradient or noise shader backgrounds, particle fields.
+4. Keep it fast and safe: lazy-load the scene when it nears the viewport, cap device pixel ratio at 2, pause rendering when off screen, and show a static image fallback on low-power devices, when WebGL is unavailable, or when prefers-reduced-motion is set.
+5. Test on a phone for frame rate and battery heat before showing it.`,
+  },
+  {
+    name: "Website Copywriter",
+    description: "Write clear, persuasive website copy: headlines, features, CTAs",
+    body: `Write copy that makes a visitor understand the product in five seconds and want to take the main action.
+
+1. Learn the product, the audience, their main pain, and the one action you want. Ask if any is unclear.
+2. Hero: a headline under ten words that states the outcome, not the feature; a one or two sentence subheadline that says what it is and who it is for; one primary button with an action verb (Start free, Get the app) and an optional secondary one.
+3. Body sections: problem, how it works in three steps, features written as benefits (what the user gets), proof (numbers, testimonials, logos, only real ones), objections answered in an FAQ, and a closing call to action.
+4. Style: plain words, short sentences, second person, active voice, specific numbers over vague claims. No buzzwords like revolutionary or seamless, and never invent stats, reviews or customers.
+5. Also write the SEO title (under 60 characters), meta description (under 155 characters) and social share text. Offer two headline options when the user is unsure.`,
+  },
+  {
+    name: "Site QA and Performance",
+    description: "Check a website for speed, SEO, accessibility and bugs before launch",
+    body: `Run a launch check and fix what you find, then report what changed.
+
+1. Visual: view the page at 375px, 768px and 1440px. Look for overflow, bad wrapping, overlapping elements, broken images, inconsistent spacing, and dark mode issues if supported.
+2. Performance: run Lighthouse or PageSpeed Insights where available. Target LCP under 2.5s, CLS under 0.1, INP under 200ms. Compress and resize images (WebP or AVIF), set width and height, lazy-load below the fold, preload the hero image and main font, and remove unused JS and CSS.
+3. SEO: unique title and meta description, one h1, logical headings, canonical URL, Open Graph and Twitter tags with a 1200x630 image, favicon and apple-touch-icon, sitemap.xml and robots.txt, descriptive alt text.
+4. Accessibility: color contrast AA, visible focus states, keyboard navigation, labels on form fields and buttons, prefers-reduced-motion respected.
+5. Function: every link and button works, forms submit and show success and error states, no console errors, 404 page exists.
+6. Fix issues directly when you can, then give a short report: what passed, what you fixed, and anything that needs the user.`,
+  },
 ];
 
 export const BUILTIN_AGENT_SKILLS: Array<{
