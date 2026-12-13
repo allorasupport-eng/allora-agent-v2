@@ -1,0 +1,12 @@
+{
+  "name": "allora-site-check-warmup",
+  "private": true,
+  "type": "module",
+  "description": "The verification engines' pinned packages, fetched at image build so web_project_verify installs them from the local npm cache. Kept in sync with the engines by web-warmup.test.ts.",
+  "dependencies": {
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.8.0",
+    "pa11y": "10.0.0",
+    "playwright-core": "1.66.0"
+  }
+}

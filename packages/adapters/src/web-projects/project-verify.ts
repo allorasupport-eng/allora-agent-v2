@@ -74,6 +74,7 @@ if [ "$(cat "$home/.toolchain" 2>/dev/null)" != "$2" ]; then
   (
     set -e
     cd "$home"
+    if command -v allora-npm-cache >/dev/null; then allora-npm-cache; fi
     [ -f package.json ] || printf '{"private":true,"type":"module"}\\n' > package.json
     eval "$3"
   ) >"$home/install.log" 2>&1 || { tail -c 3000 "$home/install.log" >&2; exit 4; }
@@ -94,7 +95,7 @@ function installCommands(engines: readonly SiteCheckEngine[]): string {
       const specs = Object.entries(engine.packages)
         .map(([name, version]) => shellWord(`${name}@${version}`))
         .join(" ");
-      const install = `${env ? `env ${env} ` : ""}npm install --no-audit --no-fund --save-exact ${specs}`;
+      const install = `${env ? `env ${env} ` : ""}npm install --prefer-offline --no-audit --no-fund --save-exact ${specs}`;
       return engine.setup ? `${install}\n${engine.setup}` : install;
     })
     .join("\n");

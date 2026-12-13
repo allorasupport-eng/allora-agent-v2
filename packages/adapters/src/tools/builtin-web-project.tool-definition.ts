@@ -136,7 +136,8 @@ export const webProjectTools: ConnectorTool[] = [
         checks: {
           type: "array",
           items: { type: "string", enum: [...VERIFICATION_CHECK_KINDS] },
-          description: "Default smoke, audit, accessibility, components and design.",
+          description:
+            "Default smoke, audit, accessibility, components and design. While iterating, pass smoke and design only for a fast round; run the full set once at the end.",
         },
         reference: {
           type: "string",
