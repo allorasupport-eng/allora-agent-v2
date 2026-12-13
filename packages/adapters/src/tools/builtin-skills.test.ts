@@ -37,6 +37,42 @@ describe("built-in skills", () => {
         name: "ALLORA",
         description: "What ALLORA is and how to use it: chat apps, computers, billing, hosting",
       },
+      {
+        name: "Web Designer",
+        description: "Design a distinctive, on-brand website instead of a generic template",
+      },
+      {
+        name: "Web Animator",
+        description: "Add premium scroll and hover motion: reveals, parallax, cursor effects",
+      },
+      {
+        name: "Animation Library",
+        description: "Drop in ready-made UI animations and components instead of building them",
+      },
+      {
+        name: "Design Inspiration",
+        description: "Find reference websites to match before designing a new site",
+      },
+      {
+        name: "Website Starter Prompt",
+        description: "Turn a rough idea into a complete brief before building a website",
+      },
+      {
+        name: "Brand Kit",
+        description: "Create a consistent logo, color, font and voice system for a brand",
+      },
+      {
+        name: "3D and WebGL",
+        description: "Add interactive 3D scenes, models and shader backgrounds to a site",
+      },
+      {
+        name: "Website Copywriter",
+        description: "Write clear, persuasive website copy: headlines, features, CTAs",
+      },
+      {
+        name: "Site QA and Performance",
+        description: "Check a website for speed, SEO, accessibility and bugs before launch",
+      },
     ]);
   });
 

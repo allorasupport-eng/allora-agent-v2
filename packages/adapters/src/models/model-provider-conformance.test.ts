@@ -33,6 +33,7 @@ const outsideCatalog: readonly string[] = [
 const rejections = {
   openrouter: () => new Response("{}", { status: 401 }),
   deepseek: () => new Response("{}", { status: 403 }),
+  groq: () => new Response("{}", { status: 401 }),
   google: () =>
     new Response(JSON.stringify({ error: { details: [{ reason: "API_KEY_INVALID" }] } }), {
       status: 400,
