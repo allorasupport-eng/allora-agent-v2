@@ -50,20 +50,54 @@ export async function scaffoldWebProject(
     [dir],
     SHORT_TIMEOUT_MS,
   );
-  for (const [path, content] of Object.entries(files)) {
-    await computer.writeFile(`${dir}/${path}`, new TextEncoder().encode(content));
-  }
+  const encoder = new TextEncoder();
+  await Promise.all(
+    Object.entries(files).map(([path, content]) =>
+      computer.writeFile(`${dir}/${path}`, encoder.encode(content)),
+    ),
+  );
   const checkpoint = await saveCheckpoint(computer, dir, "Scaffold project");
-  return { files: Object.keys(files), checkpoint };
+  // Install while the agent writes the brief and the first components; preview waits for it.
+  const installing =
+    (await computer.run(BACKGROUND_INSTALL_SCRIPT, [dir], SHORT_TIMEOUT_MS)).code === 0;
+  return { files: Object.keys(files), checkpoint, installing };
 }
+
+/** npm flags for every install: offline first from the seeded cache, quiet, no audit. */
+const NPM_INSTALL = "npm install --prefer-offline --no-audit --no-fund --loglevel=error";
+
+/**
+ * Start `npm install` in the background right after scaffolding, so dependencies are ready by the
+ * time the agent asks for a preview. The exit code lands in .allora/install.done.
+ */
+export const BACKGROUND_INSTALL_SCRIPT = `set -u
+cd -- "$1"
+command -v npm >/dev/null || exit 3
+mkdir -p .allora
+rm -f .allora/install.done
+command -v allora-npm-cache >/dev/null && allora-npm-cache
+setsid nohup bash -c '${NPM_INSTALL} > .allora/install.log 2>&1; echo $? > .allora/install.done' > /dev/null 2>&1 < /dev/null &
+echo $! > .allora/install.pid
+`;
 
 const PREVIEW_SCRIPT = `set -u
 cd -- "$1"
 command -v npm >/dev/null || { echo "${NEEDS_NODE}" >&2; exit 3; }
 [ -f package.json ] || { echo "There is no package.json in this folder." >&2; exit 4; }
 mkdir -p .allora
+# A background install from scaffold may still be running: wait for it instead of racing it.
+if [ -f .allora/install.pid ] && [ ! -f .allora/install.done ]; then
+  pid="$(cat .allora/install.pid)"
+  while kill -0 "$pid" 2>/dev/null && [ ! -f .allora/install.done ]; do sleep 1; done
+fi
+rm -f .allora/install.pid
+if [ -f .allora/install.done ] && [ "$(cat .allora/install.done)" != 0 ]; then
+  rm -f .allora/install.done
+  rm -f node_modules/.package-lock.json
+fi
 if [ ! -d node_modules ] || [ package.json -nt node_modules/.package-lock.json ]; then
-  npm install --no-audit --no-fund > .allora/install.log 2>&1 || { tail -c 3000 .allora/install.log >&2; exit 5; }
+  command -v allora-npm-cache >/dev/null && allora-npm-cache
+  ${NPM_INSTALL} > .allora/install.log 2>&1 || { tail -c 3000 .allora/install.log >&2; exit 5; }
 fi
 if curl -s -o /dev/null "http://127.0.0.1:$2/"; then echo running; exit 0; fi
 if grep -Eq '"dev"[[:space:]]*:[[:space:]]*"vite' package.json; then

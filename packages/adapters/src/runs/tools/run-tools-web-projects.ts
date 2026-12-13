@@ -203,7 +203,7 @@ async function webProject(ctx: RunContext, call: ToolCall) {
           optionalText(args.title) ?? name,
           template,
         )),
-        next: "Call preview to install and start it.",
+        next: "Dependencies are installing in the background. Write design.md and the first version of the page now, then call preview, which waits for the install and starts the server.",
       };
     }
     case "preview": {

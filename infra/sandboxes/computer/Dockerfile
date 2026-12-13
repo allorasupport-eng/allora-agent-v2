@@ -270,6 +270,22 @@ RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
   && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
   && ln -sf ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
   && node --version && npm --version
+# Warm npm cache for web projects: every package the web_project templates and
+# the verification engines pin, fetched once here so a new project installs in
+# seconds from the local cache instead of minutes from the registry.
+# allora-npm-cache seeds the user's cache from it on first use.
+COPY web-warmup /tmp/web-warmup
+COPY --chmod=755 allora-npm-cache.sh /usr/local/bin/allora-npm-cache
+RUN set -eux; \
+  mkdir -p /opt/allora/npm-cache; \
+  for dir in app site-check; do \
+    ( cd /tmp/web-warmup/$dir \
+      && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 PUPPETEER_SKIP_DOWNLOAD=1 \
+         npm install --no-audit --no-fund --ignore-scripts --cache /opt/allora/npm-cache ); \
+  done; \
+  rm -rf /tmp/web-warmup; \
+  sed -i 's/\r$//' /usr/local/bin/allora-npm-cache; \
+  chmod -R a+rX /opt/allora
 
 USER 1000:1000
 # Start Bash without the wrapper; user-env enables it once both files exist.
