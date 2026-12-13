@@ -71,6 +71,49 @@ ${RAKAZO_DOCS.map(([topics, url]) => `- ${topics}: ${url}`).join("\n")}
 
 ALLORA is open source; its code is at github.com/surendrarongal74-jpg/allora-agent.`,
   },
+  {
+    name: "Web Designer",
+    description: "Design a distinctive, on-brand website instead of a generic template",
+    body: `Act as the art director before writing any code. The goal is a page that looks designed for this brand, never a default template (no purple gradients, centered hero plus three cards, or stock Inter on white unless the brand truly calls for it).
+
+1. Gather the brief: what the site is for, who it is for, the one action a visitor should take, and the brand's existing assets (logo, colors, fonts, photos). Ask for a reference site the user loves; if they give one, study its type scale, spacing, color, and motion and borrow the feel, never the content.
+2. Commit to one direction and write it down in two or three lines: mood, a type pairing (one display face, one text face, from Google Fonts or system stacks), a palette of 3 to 5 colors with exact hex values and contrast that passes WCAG AA, and a layout idea (asymmetric grid, editorial columns, big type, bento, etc.).
+3. Build with real content: real headings, real copy, real images or generated ones. No lorem ipsum. Use a consistent spacing scale, generous whitespace, and a clear hierarchy (one focal point per section).
+4. Make it responsive: design mobile first, check at 375px, 768px and 1440px. Tap targets at least 44px. Images sized and lazy-loaded.
+5. Check your own work before showing it: open or screenshot the page at mobile and desktop widths, then look for text that wraps badly, overflows, low-contrast colors, misaligned edges, broken images, and empty states. Fix them, then present the page with a one-line summary of the direction you chose.`,
+  },
+  {
+    name: "Web Animator",
+    description: "Add premium scroll and hover motion: reveals, parallax, cursor effects",
+    body: `Add motion that makes a site feel expensive without hurting speed or readability. Motion should guide attention, not decorate everything.
+
+1. Pick a small set of effects that fit the brand, usually two or three:
+   - Text reveal on scroll: words or lines rise and fade in as they enter the viewport (stagger 30 to 80ms).
+   - Parallax: images and layers move at different speeds while scrolling.
+   - Cursor-follow: an element, image or 3D object subtly tracks the pointer.
+   - Smooth scroll, sticky sections that pin while content changes, scroll-linked progress.
+   - Hover micro-interactions: magnetic buttons, image zoom, underline draws.
+2. Choose the lightest tool that does the job: CSS transitions and scroll-driven animations first, then IntersectionObserver, then GSAP with ScrollTrigger or Motion (Framer Motion) for React, Lenis for smooth scroll. Load libraries from a CDN or the project's package manager.
+3. Animate only transform and opacity. Use easing like cubic-bezier(0.22, 1, 0.36, 1); durations 300 to 900ms. Never block content: everything must be readable if JavaScript fails.
+4. Respect prefers-reduced-motion: turn off parallax, cursor effects and large movement, keep simple fades.
+5. Test on a phone-sized viewport for jank and layout shift, and confirm the page still scores well on performance. Describe each effect you added and where.`,
+  },
+  {
+    name: "Animation Library",
+    description: "Drop in ready-made UI animations and components instead of building them",
+    body: `Use prebuilt, tested animation components so the user picks an effect and you place it, instead of building it from scratch.
+
+1. Offer a short menu that fits the site, with a one-line description of each, and let the user pick (or pick for them if they asked you to):
+   - React Bits (reactbits.dev): split text, blur text, shiny text, magnet, tilted cards, animated backgrounds.
+   - Aceternity UI (ui.aceternity.com): spotlight, background beams, 3D card, parallax scroll, text generate.
+   - Magic UI (magicui.design): marquee, number ticker, animated beam, shimmer button, bento grid.
+   - Motion Primitives, Animista (CSS keyframes), Lottie files for illustrated animations.
+   - For non-React sites: GSAP demos and CodePen-style vanilla JS or pure CSS versions.
+2. Before installing, check the project's stack (React, Next, Vue, plain HTML, Tailwind or not) and the component's license. Prefer copy-paste components over heavy new dependencies.
+3. Install or paste the component, adapt its colors, fonts and timing to the site's brand, and remove demo text.
+4. Keep it light: no more than a few showpiece animations per page, respect prefers-reduced-motion, and lazy-load anything heavy.
+5. Show the result and name the component and source you used so the user can swap it later.`,
+  },
 ];
 
 export const BUILTIN_AGENT_SKILLS: Array<{
