@@ -2,7 +2,7 @@ ALLORA
 
 Intelligence Without Limits.
 
-Website: https://allora.2bd.net · Android app: https://allora.2bd.net/try · Free AI agent: https://allora.2bd.net/free-ai-agent/
+Website: https://alloraagent.in · Android app: https://alloraagent.in/try · Free AI agent: https://alloraagent.in/free-ai-agent/
 
 ALLORA is an autonomous AI agent platform designed to bring intelligence, tools, automation, and digital environments together in one unified ecosystem.
 
