@@ -15,8 +15,10 @@ const FIND_TOOL_LIMIT = 3;
 
 /**
  * Built-in tools the model always sees with full schemas: everyday work, and every tool the
- * runtime answers itself. Other built-ins offered to a run are reached through find_tool and
- * use_tool, so the listed tools stay small and never change mid-run.
+ * runtime answers itself. Kept small so a short question does not pay for every schema:
+ * preferences, email, history reads and app connections are one find_tool away. Other built-ins
+ * offered to a run are reached through find_tool and use_tool, so the listed tools stay small and
+ * never change mid-run.
  */
 export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   "shell",
@@ -39,23 +41,16 @@ export const CORE_BUILTIN_TOOL_NAMES: ReadonlySet<string> = new Set([
   "message_user",
   "request_takeover",
   "request_secret",
-  "connect_app",
   "run_subagent",
   "message_bot",
   "skill_read",
   "update_bot",
-  "update_preferences",
   "remember",
   "save_memory",
   "recall_memory",
-  "reflect_memory",
   "schedule_create",
-  "schedule_list",
   "search_history",
-  "read_history",
   READ_MEETING_TRANSCRIPT,
-  "read_email",
-  "send_email",
   "end_call",
 ]);
 
