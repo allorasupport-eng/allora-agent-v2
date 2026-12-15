@@ -291,6 +291,36 @@ RUN set -eux; \
   sed -i 's/\r$//' /usr/local/bin/allora-npm-cache; \
   chmod -R a+rX /opt/allora
 
+# Everything a build usually stops to install, baked in so a site or app starts in seconds:
+# pnpm, yarn and the common CLIs, a C toolchain for native npm modules, Python venv and pip,
+# ffmpeg and zip, and (on amd64) JDK 17 with the Android SDK for APK builds. Build with
+# INSTALL_ANDROID=0 to leave the Android toolchain out of a smaller image.
+ARG INSTALL_ANDROID=1
+ARG ANDROID_CMDLINE_TOOLS=11076708
+ENV ANDROID_HOME=/opt/android-sdk \
+    ANDROID_SDK_ROOT=/opt/android-sdk \
+    JAVA_HOME=/usr/lib/jvm/java-17-openjdk \
+    PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:$PATH
+RUN set -eux; \
+  apt-get update; \
+  apt-get install -y --no-install-recommends build-essential python3-venv python3-pip ffmpeg zip; \
+  npm install -g --no-audit --no-fund pnpm yarn serve typescript tsx create-vite; \
+  pnpm --version; serve --version; tsc --version; \
+  if [ "$INSTALL_ANDROID" = 1 ] && [ "$TARGETARCH" = amd64 ]; then \
+    apt-get install -y --no-install-recommends openjdk-17-jdk-headless; \
+    ln -sfn "$(dirname "$(dirname "$(readlink -f "$(which javac)")")")" /usr/lib/jvm/java-17-openjdk; \
+    mkdir -p /opt/android-sdk/cmdline-tools; \
+    curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS}_latest.zip" -o /tmp/cmdline-tools.zip; \
+    unzip -q /tmp/cmdline-tools.zip -d /opt/android-sdk/cmdline-tools; \
+    mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest; \
+    rm /tmp/cmdline-tools.zip; \
+    yes | sdkmanager --licenses >/dev/null; \
+    sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" >/dev/null; \
+    chmod -R a+rwX /opt/android-sdk; \
+    java -version; \
+  fi; \
+  rm -rf /var/lib/apt/lists/*
+
 USER 1000:1000
 # Start Bash without the wrapper; user-env enables it once both files exist.
 CMD ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/rakazo-computer"]
