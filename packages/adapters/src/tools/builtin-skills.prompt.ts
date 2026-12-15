@@ -1,6 +1,7 @@
 import { alloraSiteUrl } from "@rakazo/contracts";
 import { buildSkillMd } from "@rakazo/core";
 import { FRONTEND_SKILLS } from "./frontend-skills.prompt.js";
+import { MODELING_SKILLS } from "./modeling-skills.prompt.js";
 
 const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [
   ["Getting started, first bot, what ALLORA does", alloraSiteUrl("/docs.md")],
@@ -27,10 +28,7 @@ const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [
   ["Models, providers, API keys, fallbacks, usage", alloraSiteUrl("/docs/models.md")],
   ["Spaces", alloraSiteUrl("/docs/spaces.md")],
   ["Saved credentials and website logins", alloraSiteUrl("/docs/bot-secrets.md")],
-  [
-    "Account, preferences, data export, credits, plans, billing",
-    alloraSiteUrl("/docs/account.md"),
-  ],
+  ["Account, preferences, data export, credits, plans, billing", alloraSiteUrl("/docs/account.md")],
   ["Desktop app", alloraSiteUrl("/docs/desktop-app.md")],
   ["Mobile app", alloraSiteUrl("/docs/mobile-app.md")],
   ["Bots that create and manage bots", alloraSiteUrl("/docs/fleet-management.md")],
@@ -195,6 +193,7 @@ Then build in this order: layout and real copy, visual design, motion, then the 
 6. Fix issues directly when you can, then give a short report: what passed, what you fixed, and anything that needs the user.`,
   },
   ...FRONTEND_SKILLS,
+  ...MODELING_SKILLS,
 ];
 
 export const BUILTIN_AGENT_SKILLS: Array<{
