@@ -8,6 +8,8 @@ export function pluralCategory(locale: string, count: number): Intl.LDMLPluralRu
   // French, Portuguese, Hindi and the Indian languages CLDR groups with Hindi read 0 as singular.
   if (["fr", "pt", "hi", "bn", "gu", "kn", "as", "doi"].includes(language ?? ""))
     return count <= 1 ? "one" : "other";
+  // Telugu reads only 1 as singular.
+  if (language === "te") return count === 1 ? "one" : "other";
   if (language === "he") return count === 1 ? "one" : count === 2 ? "two" : "other";
   if (language === "pl") return polishPluralCategory(count);
   if (language === "ru") {

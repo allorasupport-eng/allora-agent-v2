@@ -364,7 +364,7 @@ export async function buildTurnPrompt(
     userTimeZone = user?.timezone;
     userLocale = user?.locale;
   } catch {
-    // Timezone is optional context; a lookup failure must not prevent a run.
+    // Timezone and locale are optional context; a lookup failure must not prevent a run.
   }
   let routineNote: string | undefined;
   let lateRoutineNote: string | undefined;
@@ -416,6 +416,7 @@ export async function buildTurnPrompt(
       userTimeZone,
       previousMessageAt(historyMessages, currentTurnMessage?.id),
     )}\n</current_time>`,
+    replyLanguageInstruction(userLocale, taskPrompt),
     lateRoutineNote,
     sharedSpaceNote,
     replyLanguageInstruction(userLocale),
