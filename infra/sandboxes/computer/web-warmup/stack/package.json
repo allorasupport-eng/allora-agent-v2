@@ -1,0 +1,29 @@
+{
+  "name": "allora-stack-warmup",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Packages the full-stack, testing and PWA skills reach for, fetched at image build so those projects also install from the local npm cache.",
+  "dependencies": {
+    "@hono/node-server": "2.1.13",
+    "@hookform/resolvers": "7.0.20",
+    "@libsql/client": "0.18.0",
+    "@tanstack/react-query": "5.108.7",
+    "better-auth": "1.7.30",
+    "date-fns": "4.4.0",
+    "drizzle-orm": "0.45.4",
+    "hono": "5.0.3",
+    "react-hook-form": "7.93.0",
+    "react-router": "8.5.4",
+    "sonner": "2.0.8",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@testing-library/react": "16.3.3",
+    "drizzle-kit": "0.31.11",
+    "jsdom": "31.3.0",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.2"
+  }
+}
