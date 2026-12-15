@@ -90,6 +90,10 @@ describe("built-in skills", () => {
         description: "Recreate a page from a screenshot or design image, then compare them",
       },
       {
+        name: "3D Director",
+        description: "Plan and art-direct 3D assets and scenes, then build them with 3D Modeling",
+      },
+      {
         name: "3D Modeling",
         description: "Build 3D objects and scenes, then export GLB, STL, STEP or a PNG preview",
       },
