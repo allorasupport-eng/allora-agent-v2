@@ -350,6 +350,28 @@ RUN set -eux; \
     rm -f /usr/local/bin/allora-transcribe; \
   fi
 
+# Craft Anything's CLI (MIT or Apache-2.0) for the Recreate from Reference skill: it measures a
+# reference site (screenshots per width, design tokens, layout, states) and scores a rebuild
+# against it. Pinned and checksum-verified; INSTALL_CRAFT=0 leaves it out.
+ARG INSTALL_CRAFT=1
+ARG CRAFT_ANYTHING_VERSION=0.7.0
+RUN set -eux; \
+  if [ "$INSTALL_CRAFT" = 1 ]; then \
+    case "$TARGETARCH" in \
+      amd64) craft_arch=x86_64; craft_sha256=841e9967166df83413f03642c367716fd3f0f0175d5b3dc8617d5e79502b9df5 ;; \
+      arm64) craft_arch=aarch64; craft_sha256=6578e92a0749ddef28a97eac93f7a52d73e8599932b34c9c0a0b0c91a3d0c6a9 ;; \
+      *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    archive="$(mktemp)"; \
+    curl -fsSL "https://github.com/storytold/craft-anything/releases/download/v${CRAFT_ANYTHING_VERSION}/craft-anything-${CRAFT_ANYTHING_VERSION}-linux-${craft_arch}.tar.gz" -o "$archive"; \
+    echo "$craft_sha256  $archive" | sha256sum -c -; \
+    mkdir -p /opt/craft-anything; \
+    tar -xzf "$archive" -C /opt/craft-anything --strip-components=1 "craft-anything-${CRAFT_ANYTHING_VERSION}-linux-${craft_arch}/bin/craft-anything-cli"; \
+    rm -f "$archive"; \
+    ln -sf /opt/craft-anything/bin/craft-anything-cli /usr/local/bin/craft-anything-cli; \
+    craft-anything-cli --version; \
+  fi
+
 USER 1000:1000
 # Start Bash without the wrapper; user-env enables it once both files exist.
 CMD ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/rakazo-computer"]

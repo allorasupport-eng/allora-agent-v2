@@ -90,6 +90,10 @@ describe("built-in skills", () => {
         description: "Recreate a page from a screenshot or design image, then compare them",
       },
       {
+        name: "Recreate from Reference",
+        description: "Build a site or app like a reference URL or screenshot, then match it",
+      },
+      {
         name: "Video Editor",
         description: "Edit video like a pro: cut, trim, captions, audio, color, export",
       },
