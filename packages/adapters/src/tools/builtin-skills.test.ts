@@ -73,6 +73,42 @@ describe("built-in skills", () => {
         name: "Site QA and Performance",
         description: "Check a website for speed, SEO, accessibility and bugs before launch",
       },
+      {
+        name: "Build a website",
+        description: "Design and build a production-quality website or web app, then QA it",
+      },
+      {
+        name: "Visual QA",
+        description: "Check a web page at phone, tablet and desktop widths and fix what breaks",
+      },
+      {
+        name: "Build an Android app",
+        description: "Build a native Android app with Kotlin, Jetpack Compose and Material 3",
+      },
+      {
+        name: "Screenshot to code",
+        description: "Recreate a page from a screenshot or design image, then compare them",
+      },
+      {
+        name: "3D Modelling and Animation",
+        description: "Model and animate 3D characters, products and logos (Three.js, Blender)",
+      },
+      {
+        name: "3D Scene Builder",
+        description: "Build realistic real-time 3D scenes of places and objects in three.js",
+      },
+      {
+        name: "3D Filming",
+        description: "Film a cinematic 3D shot in Blender: camera, lighting, sound, render",
+      },
+      {
+        name: "3D Video Studio",
+        description: "Make a cinematic 3D animated video from a prompt, in code, with sound",
+      },
+      {
+        name: "3D World Builder",
+        description: "Build 3D worlds from photos: scenes, models, rigs, Blender, Poly Haven",
+      },
     ]);
   });
 
