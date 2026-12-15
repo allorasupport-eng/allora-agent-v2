@@ -20,7 +20,7 @@ still work wherever the tools they need are reachable, and tell the user what is
 | [Sculta](https://github.com/wrong-nebula/sculta) (npm [`sculta-3d`](https://www.npmjs.com/package/sculta-3d)) | Headless modeling engine for agents: watertight booleans, bevels, threads, previews, GLB/STL/STEP/3MF export | CLI on the computer, or stdio MCP server (4 tools: `eval`, `inspect`, `tx`, `export`) | GPL-3.0, run as a separate program only |
 | [Blender](https://www.blender.org/) | Modeling, materials, lighting, animation, rendering | `blender -b -P script.py` on the computer | GPL |
 | [MCP for Blender](https://github.com/ahujasid/blender-mcp) (PyPI `mcp-for-blender`, formerly `blender-mcp`) | Drives a running Blender: scene info, Python execution, viewport screenshots, Poly Haven and Sketchfab assets | stdio MCP server next to a Blender that has its add-on enabled | GPL-3.0 |
-| [MifBlender](https://github.com/mifsopo1/MifBlender) (PyPI `mifblender-mcp`) | About 740 typed, checked Blender tools for modeling, sculpting, rigging, animation and rendering, each one undo step | stdio MCP server that starts a headless Blender with its add-on on demand | Add-on MIT; server free incl. commercial use, source-available (no selling or modified copies) |
+| [MifBlender](https://github.com/mifsopo1/MifBlender) (PyPI `mifblender-mcp`) | About 740 typed, checked Blender tools for modeling, sculpting, rigging, animation and rendering, each one undo step | stdio MCP server that starts a private headless Blender per user connection | Add-on MIT; server free incl. commercial use, source-available (no selling or modified copies) |
 | [Meta Grog3D](https://github.com/facebookresearch/grog3d) ([weights](https://huggingface.co/facebook/grog3d), [demo](https://huggingface.co/spaces/facebook/grog3d)) | One or more unposed photos, or video frames, to a complete scene mesh, optionally textured | Locally on a GPU computer (Linux, NVIDIA, 48 GB or more), or the hosted demo through `gradio_client` | Weights: FAIR non-commercial research |
 | [Tencent Hunyuan3D 2.1](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1) ([Space](https://huggingface.co/spaces/tencent/Hunyuan3D-2.1)) | Image to 3D model with PBR textures | Locally on a GPU computer, or the hosted Space through `gradio_client` | Tencent Hunyuan community license (excludes the EU, UK and South Korea) |
 | [UniRig](https://github.com/VAST-AI-Research/UniRig) ([model](https://huggingface.co/VAST-AI/UniRig)) | Automatic skeleton and skinning weights for a mesh | Locally on a GPU computer (NVIDIA, 8 GB or more) | MIT |
@@ -133,11 +133,13 @@ sudo MIFBLENDER_VERSION=1.5.4 bash infra/sandboxes/computer/install-mifblender.s
 
 It puts the unmodified package in its own venv (`/opt/mcp/mifblender-venv`) and adds two scripts:
 
-- `/opt/mcp/bin/mifblender-mcp`: the stdio server. When nothing listens on `127.0.0.1:8792`, it
-  first starts `mifblender-headless` in the background and waits for it, so the first call brings
-  Blender up on demand. `MIFBLENDER_AUTOSTART=0` turns that off; the log goes to
-  `/tmp/mifblender-headless.log` (`MIFBLENDER_LOG`). It defaults `MIF_TOOL_PACKS=lean` and
-  `MIF_HINTS=off`.
+- `/opt/mcp/bin/mifblender-mcp`: the stdio server. ALLORA starts one per user connection, and each
+  one starts its **own** headless Blender on a free port with a fresh token file and a private
+  working directory (under `$TMPDIR`), so users never share or see each other's scene. That Blender
+  is stopped and its directory removed when the server exits (`MIFBLENDER_KEEP_SESSION=1` keeps the
+  directory). Each Blender uses a few hundred MB of RAM, so size the host for your concurrent 3D
+  users. `MIFBLENDER_SHARED=1` brings back one shared Blender on `MIF_BLENDER_PORT` (8792), for a
+  single-user setup. It defaults `MIF_TOOL_PACKS=lean` and `MIF_HINTS=off`.
 - `/opt/mcp/bin/mifblender-headless`: `blender --background` that loads the MifBridge add-on straight
   from the installed package and serves it with `MifBlender.serve_forever()`, the add-on's documented
   headless entry point. Run it yourself to keep one Blender up.
@@ -145,7 +147,7 @@ It puts the unmodified package in its own venv (`/opt/mcp/mifblender-venv`) and 
 | Field | Value |
 | --- | --- |
 | Command | `/opt/mcp/bin/mifblender-mcp` |
-| Environment | none needed; optionally `MIF_BLENDER_PORT=8792`, `MIF_TOOL_PACKS=lean` |
+| Environment | none needed; optionally `MIF_TOOL_PACKS=lean`, `MIFBLENDER_SHARED=1` |
 
 The add-on listens on `127.0.0.1` only and uses its own port, so it can run beside MCP for Blender.
 The server and the headless Blender share the per-user token file `~/.mifbridge/blender_token` (or
