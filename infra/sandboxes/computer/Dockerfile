@@ -321,6 +321,35 @@ RUN set -eux; \
   fi; \
   rm -rf /var/lib/apt/lists/*
 
+# The video editing kit, so an edit starts in seconds: yt-dlp for sources, faster-whisper for
+# word-level transcripts (allora-transcribe), PySceneDetect for shot cuts, auto-editor for
+# silence cuts, OpenCV for reframing, and MoviePy for scripted edits, in their own venv with the
+# CLIs on PATH. The Whisper model named by WHISPER_MODEL is cached in the image; empty skips it.
+# Build with INSTALL_VIDEO=0 to leave the kit out.
+ARG INSTALL_VIDEO=1
+ARG WHISPER_MODEL=base
+ENV HF_HOME=/opt/allora/hf \
+    ALLORA_WHISPER_MODEL=${WHISPER_MODEL:-base}
+COPY --chmod=755 allora-transcribe /usr/local/bin/allora-transcribe
+RUN set -eux; \
+  sed -i 's/\r$//' /usr/local/bin/allora-transcribe; \
+  if [ "$INSTALL_VIDEO" = 1 ]; then \
+    apt-get update; \
+    apt-get install -y --no-install-recommends sox mkvtoolnix mediainfo fonts-noto-core fonts-roboto; \
+    uv venv /opt/allora/video; \
+    VIRTUAL_ENV=/opt/allora/video uv pip install --no-cache \
+      yt-dlp faster-whisper "scenedetect[opencv-headless]" auto-editor moviepy pillow numpy srt; \
+    for bin in yt-dlp scenedetect auto-editor; do ln -sf "/opt/allora/video/bin/$bin" "/usr/local/bin/$bin"; done; \
+    if [ -n "$WHISPER_MODEL" ]; then \
+      /opt/allora/video/bin/python -c "from faster_whisper import WhisperModel; WhisperModel('$WHISPER_MODEL', device='cpu', compute_type='int8')"; \
+    fi; \
+    yt-dlp --version; scenedetect version; ffmpeg -hide_banner -version | head -1; \
+    mkdir -p /opt/allora/hf; chmod -R a+rwX /opt/allora/hf /opt/allora/video; \
+    rm -rf /var/lib/apt/lists/*; \
+  else \
+    rm -f /usr/local/bin/allora-transcribe; \
+  fi
+
 USER 1000:1000
 # Start Bash without the wrapper; user-env enables it once both files exist.
 CMD ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/rakazo-computer"]

@@ -1,0 +1,94 @@
+#!/opt/allora/video/bin/python
+"""Transcribe audio or video with word-level timestamps.
+
+Writes <out>.srt (sentence captions), <out>.words.srt (one word per cue, for
+karaoke-style captions), <out>.txt and <out>.json (segments with every word's
+start, end and probability) next to the input unless --out is given.
+"""
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+
+def stamp(seconds: float) -> str:
+    ms = max(0, round(seconds * 1000))
+    h, ms = divmod(ms, 3_600_000)
+    m, ms = divmod(ms, 60_000)
+    s, ms = divmod(ms, 1000)
+    return f"{h:02}:{m:02}:{s:02},{ms:03}"
+
+
+def write_srt(path: Path, cues: list[tuple[float, float, str]]) -> None:
+    with path.open("w", encoding="utf-8") as out:
+        for index, (start, end, text) in enumerate(cues, 1):
+            out.write(f"{index}\n{stamp(start)} --> {stamp(end)}\n{text.strip()}\n\n")
+
+
+def chunk_words(words: list[dict], max_chars: int, max_gap: float) -> list[tuple[float, float, str]]:
+    cues: list[tuple[float, float, str]] = []
+    line: list[dict] = []
+    for word in words:
+        text = "".join(w["word"] for w in line + [word]).strip()
+        gap = word["start"] - line[-1]["end"] if line else 0
+        if line and (len(text) > max_chars or gap > max_gap):
+            cues.append((line[0]["start"], line[-1]["end"], "".join(w["word"] for w in line)))
+            line = []
+        line.append(word)
+        if word["word"].rstrip().endswith((".", "?", "!")):
+            cues.append((line[0]["start"], line[-1]["end"], "".join(w["word"] for w in line)))
+            line = []
+    if line:
+        cues.append((line[0]["start"], line[-1]["end"], "".join(w["word"] for w in line)))
+    return cues
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input")
+    parser.add_argument("--model", default=os.environ.get("ALLORA_WHISPER_MODEL", "base"),
+                        help="tiny, base, small, medium, large-v3 or distil-large-v3")
+    parser.add_argument("--language", help="ISO code such as en, hi or te; detected when omitted")
+    parser.add_argument("--translate", action="store_true", help="translate the speech to English")
+    parser.add_argument("--max-chars", type=int, default=32, help="longest caption line")
+    parser.add_argument("--out", help="output path without extension")
+    args = parser.parse_args()
+
+    from faster_whisper import WhisperModel
+
+    model = WhisperModel(args.model, device="auto", compute_type="auto")
+    segments, info = model.transcribe(
+        args.input,
+        language=args.language,
+        task="translate" if args.translate else "transcribe",
+        word_timestamps=True,
+        vad_filter=True,
+    )
+    data = []
+    words: list[dict] = []
+    for segment in segments:
+        seg_words = [
+            {"word": w.word, "start": w.start, "end": w.end, "probability": w.probability}
+            for w in (segment.words or [])
+        ]
+        words.extend(seg_words)
+        data.append({"start": segment.start, "end": segment.end, "text": segment.text, "words": seg_words})
+        print(f"[{stamp(segment.start)}] {segment.text.strip()}", file=sys.stderr)
+
+    base = Path(args.out) if args.out else Path(args.input).with_suffix("")
+    base.parent.mkdir(parents=True, exist_ok=True)
+    write_srt(base.with_suffix(".srt"), chunk_words(words, args.max_chars, 0.8))
+    write_srt(base.with_suffix(".words.srt"), [(w["start"], w["end"], w["word"]) for w in words])
+    base.with_suffix(".txt").write_text(" ".join(s["text"].strip() for s in data) + "\n", encoding="utf-8")
+    base.with_suffix(".json").write_text(
+        json.dumps({"language": info.language, "duration": info.duration, "segments": data}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    print(f"language={info.language} duration={info.duration:.1f}s -> {base}.srt .words.srt .txt .json")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
