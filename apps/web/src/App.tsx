@@ -73,6 +73,7 @@ const DownloadPage = lazyComponent(() =>
 const NotFoundPage = lazyComponent(() =>
   import("./pages/NotFound").then((module) => module.NotFoundPage),
 );
+const LegalPage = lazyComponent(() => import("./pages/Legal").then((module) => module.LegalPage));
 const ArtifactsPage = lazyComponent(() =>
   import("./pages/space/Artifacts").then((module) => module.ArtifactsPage),
 );
