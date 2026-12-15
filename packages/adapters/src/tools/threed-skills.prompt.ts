@@ -1,5 +1,5 @@
 /**
- * Built-in skills for 3D modelling, 3D scene creation and 3D filming on the bot's computer.
+ * Built-in skills for 3D modelling, scene creation, world building, filming and 3D video on the bot's computer.
  * Generic how-tos only. Adapted from MIT-licensed open skills; each body names its source repo,
  * which the bot may clone for starters, example models and scripts.
  */
@@ -68,5 +68,38 @@ Run Blender headless (\`blender -b -P script.py\`) with absolute output paths. W
 8. Sound from the motion: read per-frame distance, speed and side into the mix for pitch, Doppler and pan, using CC0 recordings. Target -14 LUFS.
 9. Render: remove hidden duplicate geometry, render six final-quality test stills, then only the frames the edit uses, resumably. Check that every frame exists and none is black or broken before encoding with ffmpeg.
 10. Optional reveal: on a fresh copy, turn everything to white clay and drop the pieces in one by one to prove it is real 3D.`,
+  },
+  {
+    name: "3D Video Studio",
+    description: "Make a cinematic 3D animated video from a prompt, in code, with sound",
+    body: `Turn a product, story or idea into a cinematic 3D animation rendered to MP4 with sound. Every object, light and camera move is written in code: a Three.js scene rendered frame by frame in headless Chrome and encoded with ffmpeg. No GPU, Blender or paid API is needed.
+
+The renderer (scripts/render.mjs), a starter scene, six tested looks and the cinematography guide live in https://github.com/cumalibilgic/cinematic-3d-video (MIT). Clone it with \`git clone --depth 1\`, run \`node scripts/render.mjs --doctor\` and install anything it reports missing (Node 22+, ffmpeg, Chrome).
+
+## Workflow
+1. Brief in one or two sentences: subject, mood, length, aspect ratio, on-screen text, sound. If open, use 1920x1080 (1080x1920 for Reels, Shorts and TikTok), 30 fps, 8 to 12 s, one hero object, one camera move, one title, and say what you chose. A first render beats a second question.
+2. Read references/cinematography.md and the one look in references/looks.md that fits, then copy templates/starter and replace the hero, palette, camera path and text.
+3. Scene rules: everything animated is a pure function of time t (seeded random only, no clocks), the page exposes window.seek(t), window.__duration and window.__ready after assets load. Emissive parts go above 1.0 so bloom picks them up. Text is HTML over the canvas. One key light, one or two rim lights, reflective materials on a dark, slightly reflective floor.
+4. Check before rendering: \`--check\`, then \`--stills 0,2,4,6 --sheet --qa\` and look at sheet.png. Fix exposure, composition and text legibility first.
+5. Sound: write a timing sheet of every hit and move, then build a soundtrack and SFX cued to it (whoosh before a move, impact on it) and pass it with \`--audio\`. Keep peaks below -1 dBFS.
+6. Render once with \`--scale 2\`. Estimate time from two or three frames first; if over about 10 minutes, tell the user and offer a faster option.
+7. Verify the MP4 itself with ffprobe and two pulled frames, then deliver the MP4 and the scene folder for tweaks.
+
+For a real object that must look filmed (food, glass, liquid, jewellery), use the Blender path in references/blender.md, or the 3D Filming skill.`,
+  },
+  {
+    name: "3D World Builder",
+    description: "Build 3D worlds from photos: scenes, models, rigs, Blender, Poly Haven",
+    body: `Build a full 3D world with five free tools, then assemble and render it in Blender on the bot's computer. Pick only the steps the request needs.
+
+1. World from photos or video (Meta Grog3D). Turns 1 to 4 unposed photos, or frames from a video, into a complete scene mesh (GLB). Call the public Space with gradio_client (\`pip install gradio_client\`):
+   \`Client("facebook/grog3d").predict(files=[handle_file(p) for p in photos], video=None, frames="4", texture=True, chunks="1", cull=0, floaters=0, gravity=True, seed=0, api_name="/reconstruct")\`. For a video pass \`video={"video": handle_file(path)}\` and files=[]. The second output is the list of downloads. Weights are non-commercial research only: tell the user before using results commercially.
+2. Photo to 3D model (Tencent Hunyuan3D 2.1). One photo becomes a textured mesh for characters and props:
+   \`Client("tencent/Hunyuan3D-2.1").predict(image=handle_file(photo), steps=30, guidance_scale=5.0, seed=1234, octree_resolution=256, check_box_rembg=True, num_chunks=8000, randomize_seed=True, api_name="/generation_all")\`. Outputs: the white mesh, then the textured mesh. Its license excludes the EU, UK and South Korea, and products over 1 million monthly users need Tencent's license.
+3. Auto-rig (UniRig, https://github.com/VAST-AI-Research/UniRig, MIT). Adds a skeleton and skinning weights to an OBJ, FBX, GLB or VRM so it can move. It needs an NVIDIA GPU with 8 GB or more. Without one, rig in Blender with Rigify or a simple armature with automatic weights, and say so.
+4. Blender. Install Blender 4.4+ on the computer if missing and drive it headless with Python (\`blender -b -P script.py\`, absolute paths): import the GLBs, place and scale them, add lights and a camera, animate and render. The same tools Blender MCP (https://github.com/ahujasid/blender-mcp) exposes are all reachable through bpy. Render stills to check the scene before any animation.
+5. Poly Haven. Free CC0 HDRIs, textures and models with no key: list with \`https://api.polyhaven.com/assets?type=hdris\` (or textures, models), get file links with \`https://api.polyhaven.com/files/<id>\`, download at 1k or 2k, and apply in Blender (HDRI as world lighting, PBR maps on materials).
+
+Hosted Spaces can queue or hit a usage quota. If one fails, retry once, then tell the user and offer the next best step. Deliver renders as images or MP4 (assemble frames with ffmpeg) and the .blend for edits. For a cinematic shot, continue with the 3D Filming skill.`,
   },
 ];
