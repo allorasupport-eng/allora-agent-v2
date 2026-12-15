@@ -88,4 +88,42 @@ export const FRONTEND_SKILLS: Array<{ name: string; description: string; body: s
 4. Compare side by side: \`magick reference.png qa/match/ref-<width>.png +append compare.png\`, and \`magick compare reference.png qa/match/ref-<width>.png -compose src diff.png\` to see differing areas (crop both to the same size first). Read both images, list the visible differences and fix the largest first. Repeat until the remaining differences are negligible.
 5. The reference shows one width; make the other widths sensible and run the full Visual QA skill before delivering. Attach the comparison image.`,
   },
+  {
+    name: "Recreate from Reference",
+    description: "Build a site or app like a reference URL or screenshot, then match it",
+    body: `When the user points at a website, app, game or screenshot and wants one like it, study the original with real measurements, build your own version, and check it against the original until it is close. Work clean room: copy layout, structure, spacing, type scale, colors and behavior, never the original's logos, photos, brand name or written copy unless the user says they own them or have permission. Use their own content, or clearly marked placeholders.
+
+## 1. Pin the brief
+Note what to keep the same (layout, feel, flows) and what to change (brand, content, features, stack). Default stack: the Build a website skill's (Vite, React, TypeScript, Tailwind) for sites and web apps, the Build an Android app skill for Android apps. Ask only when you cannot tell what the user wants built.
+
+## 2. Study the original
+Websites: use craft-anything-cli (in the computer image) in the clean-room mode it starts in. Start a private headless browser and keep using one project folder:
+\`\`\`
+P=$HOME/craft/ref.cany; mkdir -p $HOME/craft
+chromium --headless=new --no-sandbox --disable-dev-shm-usage --remote-debugging-address=127.0.0.1 --remote-debugging-port=9333 --user-data-dir=$(mktemp -d) about:blank >/tmp/ref-browser.log 2>&1 &
+craft-anything-cli --project $P --allow-run web-site-open --url <URL> --cdp-endpoint 9333 --width 1440
+craft-anything-cli --project $P web-site-capture --output-directory $HOME/craft/capture --widths '[1440,768,390]' --noise-pass true
+craft-anything-cli --project $P --allow-run web-page-states-capture --output-directory $HOME/craft/states --max-states 6
+\`\`\`
+The capture holds full-page screenshots at each width, design tokens (fonts, sizes, weights, colors as hex, radii, shadows, spacing, content widths, CSS variables), breakpoints, each section's layout per width, a landmark outline, assets, links and form outlines. Read capture/README.md and look at every screenshot. Capture each other page the user wants by opening it and capturing again into a new folder. Close with \`web-site-close\` when done. \`craft-anything-cli commands\` lists every tool and \`<tool> --help\` its options; leave --deep off unless the user owns the site. Never sign in to someone else's account or get around a login, paywall or bot check.
+If craft-anything-cli is missing or fails twice, capture with the computer's browser instead: full-page screenshots at 1440, 768 and 390 wide, plus computed styles of headings, body text, buttons, sections and containers read with a short script in the page.
+Apps and games: work from screenshots or a screen recording the user gives, or the public store listing and videos. Map every screen, its navigation and its states (empty, loading, error) before building.
+Screenshots only: follow the Screenshot to code skill.
+
+## 3. Turn the study into a plan
+Write REFERENCE.md: the sitemap or screen map, the design tokens taken from the capture (the real hex colors, font sizes and spacing, rounded to a clean scale), the breakpoints, and per section or screen what it holds and how it behaves. Pick open-licensed fonts closest to the original's when its fonts are not free to use. List what you change on purpose.
+
+## 4. Build
+Build from REFERENCE.md with the matching build skill, section by section, tokens first, components reused. Match the layout at every captured width, not only desktop. Recreate interactions seen in the states capture (menus, dialogs, tabs, carousels, hover).
+
+## 5. Check against the original and refine
+Run your build, screenshot it at the same widths (\`rakazo-frontend-qa <url> --out qa/match --viewports desktop:1440x900,tablet:768x1024,phone:390x844\`), then compare each with the original:
+\`\`\`
+craft-anything-cli web-pixels-compare --before '{"path":"<capture>/<original-1440>.png"}' --after '{"path":"qa/match/<yours-1440>.png"}' --common-area true --ignore '{"path":"<capture>/noise-1440.png"}'
+\`\`\`
+It returns layout_similarity and perceptual_similarity (0 to 1). Also look at both images side by side (\`magick original.png yours.png +append compare.png\`), list the visible differences, fix the largest first and compare again. Stop when each width reaches about 0.9 layout similarity with nothing obviously different, or after three rounds, and say what still differs.
+
+## 6. Deliver
+Run the Visual QA skill, give the live link (or the APK), attach a side-by-side comparison image and a zip, and say in one line what you changed from the original.`,
+  },
 ];
