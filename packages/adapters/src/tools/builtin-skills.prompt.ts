@@ -1,5 +1,6 @@
 import { alloraSiteUrl } from "@rakazo/contracts";
 import { buildSkillMd } from "@rakazo/core";
+import { FRONTEND_SKILLS } from "./frontend-skills.prompt.js";
 
 const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [
   ["Getting started, first bot, what ALLORA does", alloraSiteUrl("/docs.md")],
@@ -193,6 +194,7 @@ Then build in this order: layout and real copy, visual design, motion, then the 
 5. Function: every link and button works, forms submit and show success and error states, no console errors, 404 page exists.
 6. Fix issues directly when you can, then give a short report: what passed, what you fixed, and anything that needs the user.`,
   },
+  ...FRONTEND_SKILLS,
 ];
 
 export const BUILTIN_AGENT_SKILLS: Array<{
