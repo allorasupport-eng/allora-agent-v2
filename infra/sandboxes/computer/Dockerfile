@@ -321,6 +321,22 @@ RUN set -eux; \
   fi; \
   rm -rf /var/lib/apt/lists/*
 
+# Optional 3D studio: headless Blender, the Sculta CLI and MCP server, and a Python mesh toolkit
+# (python3d), for the 3D Objects, 3D Scenes and 3D Worlds skills. Off by default because Blender
+# adds about 1 GB; build with INSTALL_3D=1 to include it (docs/3d-studio.md).
+ARG INSTALL_3D=0
+ARG BLENDER_VERSION=4.5.18
+ARG BLENDER_SHA256_AMD64=1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad
+ARG SCULTA_VERSION=0.4.7
+COPY --chmod=755 install-3d-studio.sh /tmp/install-3d-studio.sh
+RUN set -eux; \
+  if [ "$INSTALL_3D" = 1 ]; then \
+    sed -i 's/\r$//' /tmp/install-3d-studio.sh; \
+    BLENDER_VERSION="$BLENDER_VERSION" BLENDER_SHA256_AMD64="$BLENDER_SHA256_AMD64" \
+      SCULTA_VERSION="$SCULTA_VERSION" TARGETARCH="$TARGETARCH" /tmp/install-3d-studio.sh; \
+  fi; \
+  rm -f /tmp/install-3d-studio.sh
+
 USER 1000:1000
 # Start Bash without the wrapper; user-env enables it once both files exist.
 CMD ["/usr/bin/env", "-u", "LD_PRELOAD", "/usr/local/bin/rakazo-computer"]
