@@ -20,7 +20,7 @@ still work wherever the tools they need are reachable, and tell the user what is
 | [Sculta](https://github.com/wrong-nebula/sculta) (npm [`sculta-3d`](https://www.npmjs.com/package/sculta-3d)) | Headless modeling engine for agents: watertight booleans, bevels, threads, previews, GLB/STL/STEP/3MF export | CLI on the computer, or stdio MCP server (4 tools: `eval`, `inspect`, `tx`, `export`) | GPL-3.0, run as a separate program only |
 | [Blender](https://www.blender.org/) | Modeling, materials, lighting, animation, rendering | `blender -b -P script.py` on the computer | GPL |
 | [MCP for Blender](https://github.com/ahujasid/blender-mcp) (PyPI `mcp-for-blender`, formerly `blender-mcp`) | Drives a running Blender: scene info, Python execution, viewport screenshots, Poly Haven and Sketchfab assets | stdio MCP server next to a Blender that has its add-on enabled | GPL-3.0 |
-| [MifBlender](https://github.com/mifsopo1/MifBlender) (PyPI `mifblender-mcp`) | About 740 typed, checked Blender tools for modeling, sculpting, rigging, animation and rendering, each one undo step | stdio MCP server next to a Blender that has its add-on enabled | Add-on MIT; server free, source-available |
+| [MifBlender](https://github.com/mifsopo1/MifBlender) (PyPI `mifblender-mcp`) | About 740 typed, checked Blender tools for modeling, sculpting, rigging, animation and rendering, each one undo step | stdio MCP server that starts a headless Blender with its add-on on demand | Add-on MIT; server free incl. commercial use, source-available (no selling or modified copies) |
 | [Meta Grog3D](https://github.com/facebookresearch/grog3d) ([weights](https://huggingface.co/facebook/grog3d), [demo](https://huggingface.co/spaces/facebook/grog3d)) | One or more unposed photos, or video frames, to a complete scene mesh, optionally textured | Locally on a GPU computer (Linux, NVIDIA, 48 GB or more), or the hosted demo through `gradio_client` | Weights: FAIR non-commercial research |
 | [Tencent Hunyuan3D 2.1](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1) ([Space](https://huggingface.co/spaces/tencent/Hunyuan3D-2.1)) | Image to 3D model with PBR textures | Locally on a GPU computer, or the hosted Space through `gradio_client` | Tencent Hunyuan community license (excludes the EU, UK and South Korea) |
 | [UniRig](https://github.com/VAST-AI-Research/UniRig) ([model](https://huggingface.co/VAST-AI/UniRig)) | Automatic skeleton and skinning weights for a mesh | Locally on a GPU computer (NVIDIA, 8 GB or more) | MIT |
@@ -55,6 +55,8 @@ use the image; an existing computer picks it up when it is replaced.
 - `sculta` and `sculta-mcp` from npm `sculta-3d` (`SCULTA_VERSION`, default 0.4.7).
 - `python3d`: a Python with `trimesh`, `numpy`, `pillow`, `pygltflib` and `gradio_client`, for mesh
   checks and calling hosted Spaces.
+- `/opt/mcp/bin/mifblender-mcp` and `/opt/mcp/bin/mifblender-headless` from PyPI `mifblender-mcp`
+  (`MIFBLENDER_VERSION`, default 1.5.4); see [MifBlender](#mifblender).
 
 Without the image, the **3D Objects** skill still works on any computer through
 `npx -y sculta-3d@0.4.7`, because the image already has Node.js, and the hosted Spaces work through
@@ -114,23 +116,50 @@ SSH tunnel. The add-on's socket has no authentication, so never expose its port 
 
 ### MifBlender
 
+[MifBlender](https://github.com/mifsopo1/MifBlender) (PyPI `mifblender-mcp`, pinned to 1.5.4) gives
+bots about 740 typed Blender tools for full scenes: materials, lighting, cameras, animation,
+rendering and FBX, glTF and USD export. The **3D Scenes** skill uses it first and leaves precise solid
+parts to Sculta. It needs Blender 3.6 or newer, so it works with the amd64 image's Blender 4.5 but
+not with Debian's older arm64 package.
+
+Install it with [`install-mifblender.sh`](../infra/sandboxes/computer/install-mifblender.sh), which
+`INSTALL_3D=1` runs for computers. Stdio MCP servers run on the API and worker, so run the same
+script there too, as root, after installing Blender (`BLENDER_BIN` points at it if `blender` is not
+on the path):
+
 ```bash
-/opt/mcp/bin/pip install mifblender-mcp
-/opt/mcp/bin/mifblender-mcp setup --no-clients   # installs and enables the Blender add-on
+sudo MIFBLENDER_VERSION=1.5.4 bash infra/sandboxes/computer/install-mifblender.sh
 ```
+
+It puts the unmodified package in its own venv (`/opt/mcp/mifblender-venv`) and adds two scripts:
+
+- `/opt/mcp/bin/mifblender-mcp`: the stdio server. When nothing listens on `127.0.0.1:8792`, it
+  first starts `mifblender-headless` in the background and waits for it, so the first call brings
+  Blender up on demand. `MIFBLENDER_AUTOSTART=0` turns that off; the log goes to
+  `/tmp/mifblender-headless.log` (`MIFBLENDER_LOG`). It defaults `MIF_TOOL_PACKS=lean` and
+  `MIF_HINTS=off`.
+- `/opt/mcp/bin/mifblender-headless`: `blender --background` that loads the MifBridge add-on straight
+  from the installed package and serves it with `MifBlender.serve_forever()`, the add-on's documented
+  headless entry point. Run it yourself to keep one Blender up.
 
 | Field | Value |
 | --- | --- |
 | Command | `/opt/mcp/bin/mifblender-mcp` |
-| Environment | `MIF_BLENDER_PORT=8792`, `MIF_TOOL_PACKS=lean`, `MIF_HINTS=off` |
+| Environment | none needed; optionally `MIF_BLENDER_PORT=8792`, `MIF_TOOL_PACKS=lean` |
 
-It needs the same reachable Blender as MCP for Blender, with the MifBlender add-on listening (it
-uses its own port, so both can run side by side). The server reads the add-on's token from
-`~/.mifbridge/blender_token` of the user running the API and worker; set `MIF_BLENDER_TOKEN` when
-that file is elsewhere. `MIF_TOOL_PACKS=lean` starts with a few discovery tools and loads the rest on
-demand, which keeps the tool list inside `MCP_MAX_TOOLS`; `blender` loads all of them and needs
-`MCP_MAX_TOOLS=1000`. Its `run_python` tool is on by default: untick **Allow run_python** in the
-add-on's preferences to keep bots on the typed tools.
+The add-on listens on `127.0.0.1` only and uses its own port, so it can run beside MCP for Blender.
+The server and the headless Blender share the per-user token file `~/.mifbridge/blender_token` (or
+`MIF_BLENDER_TOKEN` when set for both), so run them as the same user. The add-on's `run_python` tool
+is on by default upstream; `mifblender-headless` switches it off unless `MIFBLENDER_ALLOW_RUN_PYTHON=1`,
+which keeps bots on the typed tools. `MIF_TOOL_PACKS=lean` starts with a few discovery tools
+(`find_tools`, `mif_call`) and loads the rest on demand, which keeps the tool list inside
+`MCP_MAX_TOOLS`; `blender` loads all of them and needs `MCP_MAX_TOOLS=1000`. Files it saves and
+exports land on the machine running its Blender.
+
+**Licence:** free for any use, including commercial work. The Blender add-on is MIT. The server is
+source-available, not open source: its licence lets you share it unchanged but forbids selling it or
+publishing modified copies, so ALLORA installs the unmodified package from PyPI and never vendors or
+patches it.
 
 ### Poly Haven
 
