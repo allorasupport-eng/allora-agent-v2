@@ -30,6 +30,12 @@ The ui, landing and dashboard templates own their components in src/components/u
 
 Before writing a component by hand, call web_project components with what the page needs. It names the library and items that fit and the command that adds one; run that command in the project folder, then import the component. Commands from community registries add third-party code: read what they added. A pattern in the answer is an idea with no code: build it yourself from its description, with motion and utility classes, keeping it keyboard usable and still under reduced motion. Give each new component a story.
 
+## Components
+
+The ui, landing and dashboard templates own their components in src/components/ui, built on accessible primitives, with line icons and a theme of semantic color tokens in src/index.css. Style with the tokens (bg-primary, text-muted-foreground, border) rather than raw colors, so the theme stays consistent.
+
+Before writing a component by hand, call web_project components with what the page needs. It names the library and items that fit and the command that adds one; run that command in the project folder, then import the component. Commands from community registries add third-party code: read what they added. A pattern in the answer is an idea with no code: build it yourself from its description, with motion and utility classes, keeping it keyboard usable and still under reduced motion. Give each new component a story.
+
 ## From a screenshot or design
 
 When the user gives an image of what to build:
