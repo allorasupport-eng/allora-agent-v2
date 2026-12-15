@@ -395,6 +395,7 @@ export async function gateToolCall(
         checkerConfigured,
         newDestination: siteGate === "new",
         purchase: paying,
+        payment: Boolean(purchase) || Boolean(cardUse),
       });
   if (plan === "deny") {
     await auditToolCall(ctx, name, "denied", {

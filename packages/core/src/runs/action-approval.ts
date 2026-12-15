@@ -789,8 +789,14 @@ export function planActionGate(input: {
   newDestination?: boolean;
   /** A click that completes a purchase: a person approves it each time in Ask and Auto. */
   purchase?: boolean;
+  /**
+   * Money leaving: a pay button or a saved card typed into a checkout. A person approves it
+   * each time in every mode, Never ask included.
+   */
+  payment?: boolean;
 }): "ask" | "allow" | "judge" | "deny" {
   if (input.resolved.decision === "deny") return "deny";
+  if (input.payment) return "ask";
   if (input.mode === "never") return input.steerable ? "deny" : "allow";
   if (input.purchase || input.mandatory) return "ask";
   if (input.resolved.decision === "ask") return "ask";

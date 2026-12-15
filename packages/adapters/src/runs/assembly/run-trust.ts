@@ -126,8 +126,9 @@ export function createRunTrustLoaders(
       userId: run.userId,
       spaceId: run.spaceId,
     }).then((row) => ({
-      enabled: row?.enabled ?? true,
-      skipApprovals: row?.skipApprovals ?? false,
+      // No saved choice runs as Never ask: small actions go ahead, payments still ask.
+      enabled: row?.enabled ?? false,
+      skipApprovals: row?.skipApprovals ?? true,
     }));
     return autoReviewPreferencePromise;
   };

@@ -16,8 +16,8 @@ Open **Settings → Approvals** and pick a **Mode**:
   data out: commands, typing into a page or app, and opening a site you didn't name. It never
   treats that text as your request, and asks when an action would send your data somewhere you
   didn't point to.
-- **Never ask**: every action runs without waiting. Only Block rules and your spending limit stop
-  one.
+- **Never ask** (the default until you pick a mode): every action runs without waiting, except a
+  payment, which always asks. Block rules and your spending limit also stop one.
 
 The mode works the same in a routine and in a chat app you linked as in the app itself.
 
@@ -61,7 +61,8 @@ In **Auto** and **Ask**, these always show a card, and **Always allow** doesn't 
 - A payment, and a saved login or card the bot fills in.
 - The first use of your own computer in a space, and of each app on it.
 
-**Never ask** runs all of them. The one exception is accepting another owner's bot connection, which
+**Never ask** runs all of them except a payment: a pay button or a saved card typed into a checkout
+asks in every mode. The other exception is accepting another owner's bot connection, which
 it refuses when someone else started the run or outside content entered it.
 
 ## Spending limit

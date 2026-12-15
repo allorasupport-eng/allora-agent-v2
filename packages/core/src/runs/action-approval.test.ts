@@ -523,6 +523,14 @@ describe("planActionGate", () => {
     expect(gate("never", { purchase: true, resolved: blocked })).toBe("deny");
   });
 
+  it("asks for a payment in every mode, Never ask included, and still refuses a block", () => {
+    for (const mode of ["never", "auto", "ask"] as const) {
+      expect(gate(mode, { payment: true, purchase: true, consequential: false })).toBe("ask");
+      expect(gate(mode, { payment: true, purchase: true, resolved: allowed })).toBe("ask");
+      expect(gate(mode, { payment: true, purchase: true, resolved: blocked })).toBe("deny");
+    }
+  });
+
   it("runs reads in every mode", () => {
     for (const mode of ["never", "auto", "ask"] as const) {
       expect(gate(mode, { consequential: false })).toBe("allow");
