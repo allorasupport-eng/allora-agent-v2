@@ -35,7 +35,8 @@ backup models; if the main model fails or hits a limit, the bot moves to the nex
 and **Move down** set the order.
 
 Each model has a **Thinking** level, from **Minimal** to **Max**. Higher thinking is slower and
-costs more, and helps on hard, multi-step work.
+costs more, and helps on hard, multi-step work. A model with no level chosen runs at **Low**, so
+bots spend their time acting rather than reasoning; raise it for a bot that does hard analysis.
 
 ## Approval model
 

@@ -96,7 +96,7 @@ describe("credentialModelSettings", () => {
 describe("modelSettingsFields", () => {
   it("starts unset fields from what the model already does, so a limit save keeps them", () => {
     const fields = modelSettingsFields({ maxTokens: 1_024 }, { images: true, reasoning: true });
-    expect(fields).toMatchObject({ images: true, thinkingLevel: "medium" });
+    expect(fields).toMatchObject({ images: true, thinkingLevel: "low" });
     expect(
       modelSettingsRequest({
         fields: { ...fields, maxTokens: "2048" },
