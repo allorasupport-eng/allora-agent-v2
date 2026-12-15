@@ -73,6 +73,38 @@ describe("built-in skills", () => {
         name: "Site QA and Performance",
         description: "Check a website for speed, SEO, accessibility and bugs before launch",
       },
+      {
+        name: "Build a website",
+        description: "Design and build a production-quality website or web app, then QA it",
+      },
+      {
+        name: "Visual QA",
+        description: "Check a web page at phone, tablet and desktop widths and fix what breaks",
+      },
+      {
+        name: "Build an Android app",
+        description: "Build a native Android app with Kotlin, Jetpack Compose and Material 3",
+      },
+      {
+        name: "Screenshot to code",
+        description: "Recreate a page from a screenshot or design image, then compare them",
+      },
+      {
+        name: "Video Editor",
+        description: "Edit video like a pro: cut, trim, captions, audio, color, export",
+      },
+      {
+        name: "Captions and Transcripts",
+        description: "Transcribe speech and add styled, word-timed captions or subtitles",
+      },
+      {
+        name: "Shorts and Reels",
+        description: "Turn a long video into viral vertical clips with captions and hooks",
+      },
+      {
+        name: "Motion Graphics Video",
+        description: "Make animated videos from code: intros, explainers, promos, 3D scenes",
+      },
     ]);
   });
 

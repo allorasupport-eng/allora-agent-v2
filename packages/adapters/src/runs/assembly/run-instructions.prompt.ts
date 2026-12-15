@@ -433,9 +433,9 @@ export const WEBSITE_QUALITY_INSTRUCTION =
 export const WEBSITE_IMAGES_INSTRUCTION =
   "Never ship broken or placeholder images. For a project's images, download at most three with curl from https://image.pollinations.ai/prompt/<URL-encoded prompt>?width=1600&height=900&nologo=true&seed=<number> (about one every 45 seconds, so start them in the background right after scaffolding and keep building; on 402 or 429 wait and retry). Check each is a real image before using it. Use SVG, CSS or icons for everything else.";
 
-/** Free AI has a daily budget and no video yet, so the agent explains instead of failing silently. */
+/** Editing and code-made video run on the computer; only AI-generated footage depends on a model. */
 export const FREE_MEDIA_INSTRUCTION =
-  "If asked to make a video and you have no generate_video tool, or it answers that video is unsupported, say in one short line that video generation is not available on the free AI yet, and offer a generated image or an animated scene (CSS, canvas or three.js) instead. If a tool answers that today's free usage is used up, tell the user in one line when it resets and continue without it.";
+  "Editing video, captioning, cutting shorts or making a motion graphics video from code happens on the computer with the video skills, whose tools (ffmpeg, yt-dlp, allora-transcribe, scenedetect, auto-editor) are already installed: load the matching skill and deliver the rendered file. Only when asked for AI-generated footage and you have no generate_video tool, or it answers that video is unsupported, say in one short line that AI video generation is not available yet, and offer a motion graphics video made from code instead. If a tool answers that today's free usage is used up, tell the user in one line when it resets and continue without it.";
 
 /** Builds end as something the user can open: a live site or an installable app. */
 export const APP_BUILD_INSTRUCTION =
