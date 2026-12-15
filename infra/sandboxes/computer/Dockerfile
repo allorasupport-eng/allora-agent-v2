@@ -274,15 +274,16 @@ RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
   && ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
   && ln -sf ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
   && node --version && npm --version
-# Warm npm cache for web projects: every package the web_project templates and
-# the verification engines pin, fetched once here so a new project installs in
+# Warm npm cache for web projects: every package the web_project templates, the
+# full-stack skills (web-warmup/stack) and
+# the verification engines use, fetched once here so a new project installs in
 # seconds from the local cache instead of minutes from the registry.
 # allora-npm-cache seeds the user's cache from it on first use.
 COPY web-warmup /tmp/web-warmup
 COPY --chmod=755 allora-npm-cache.sh /usr/local/bin/allora-npm-cache
 RUN set -eux; \
   mkdir -p /opt/allora/npm-cache; \
-  for dir in app site-check; do \
+  for dir in app site-check stack; do \
     ( cd /tmp/web-warmup/$dir \
       && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 PUPPETEER_SKIP_DOWNLOAD=1 \
          npm install --no-audit --no-fund --ignore-scripts --cache /opt/allora/npm-cache ); \

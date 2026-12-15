@@ -94,6 +94,30 @@ describe("built-in skills", () => {
         description: "Build a site or app like a reference URL or screenshot, then match it",
       },
       {
+        name: "Full-stack App",
+        description: "Build a web app with a backend, database, auth and an API",
+      },
+      {
+        name: "Cross-platform Mobile App",
+        description: "Build an iOS and Android app with Expo and React Native",
+      },
+      {
+        name: "Installable Web App",
+        description: "Make a site installable and offline-ready as a PWA",
+      },
+      {
+        name: "Debug and Fix",
+        description: "Find the real cause of a bug or failing build and fix it",
+      },
+      {
+        name: "Tests and CI",
+        description: "Add unit, component and end-to-end tests plus a CI workflow",
+      },
+      {
+        name: "Deploy",
+        description: "Publish a web app to a host and hand back a live link",
+      },
+      {
         name: "Video Editor",
         description: "Edit video like a pro: cut, trim, captions, audio, color, export",
       },
