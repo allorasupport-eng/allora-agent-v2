@@ -1,0 +1,18 @@
+{
+  "name": "allora-frameworks-warmup",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Packages the Next.js, Supabase and Browser Extension skills reach for, kept apart from the other warmups so their peer ranges never clash, and fetched at image build so those projects install from the local npm cache.",
+  "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.1",
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "supabase": "3.6.0",
+    "wxt": "0.21.5"
+  }
+}

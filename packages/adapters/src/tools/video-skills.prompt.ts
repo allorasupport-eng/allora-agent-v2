@@ -1,7 +1,7 @@
 /**
  * Built-in skills for editing and making video on the bot's computer.
  * Generic how-tos only; the CLIs they name ship in the computer image's video kit
- * (ffmpeg, yt-dlp, allora-transcribe, scenedetect, auto-editor, MoviePy, OpenCV).
+ * (ffmpeg, yt-dlp, allora-transcribe, scenedetect, auto-editor, MoviePy, OpenCV, edge-tts, Piper, librosa).
  */
 export const VIDEO_SKILLS: Array<{ name: string; description: string; body: string }> = [
   {
@@ -90,5 +90,61 @@ Craft rules:
 3. Timing to audio: place cuts and accents on beats (detect with \`aubio\` or energy peaks from ffmpeg astats) or on voiceover words from \`allora-transcribe\`.
 4. Render at the target size and fps (1080x1920 or 1920x1080, 30 fps), then do a final ffmpeg pass for loudness and faststart.
 5. QA by looking at frames from each scene, fix overlaps and cut-off text, then deliver the MP4 with attach_file and keep the project folder so the user can ask for changes.`,
+  },
+  {
+    name: "AI Voiceover",
+    description: "Write and record a natural AI voiceover, then mix it under the video",
+    body: `Produce a clean, natural voiceover track timed to the picture, not a robotic read pasted on top.
+
+1. Script first: write for the ear. Short sentences, one idea each, about 150 words a minute (2.5 words a second), numbers written the way they are spoken. Time each line to the shot it plays over and show the script in a few lines unless the user already gave one.
+2. Pick a voice. Online and highest quality: \`edge-tts --list-voices\` (filter by locale, such as en-IN, hi-IN, te-IN, en-US), then \`edge-tts --voice en-US-AndrewMultilingualNeural --rate=+5% --text "..." --write-media work/vo_01.mp3 --write-subtitles work/vo_01.vtt\`. Offline: Piper (\`piper --model en_US-lessac-medium --output_file work/vo_01.wav\` reading the text on stdin; download the voice once with \`/opt/allora/video/bin/python -m piper.download_voices en_US-lessac-medium\`). Use a hosted voice model (OpenAI, ElevenLabs) only through a key the user connected.
+3. Never clone or imitate a real person's voice unless the user confirms it is their own voice or they have that person's consent. Say so plainly if asked to.
+4. Generate one file per line or paragraph so timing and retakes stay easy. Trim silence (\`silenceremove=start_periods=1:start_threshold=-50dB\`), then place each line at its start time with \`adelay=MS|MS\` and \`amix\`, or lay them out in MoviePy.
+5. Mix: voice up front at about -16 LUFS for the full track (-14 for social), music ducked 12 to 18 dB under speech with \`sidechaincompress=threshold=0.03:ratio=8:attack=20:release=300\`, light \`acompressor\` and a de-esser (\`deesser\`) on the voice.
+6. Captions come free: the .vtt from edge-tts or \`allora-transcribe\` on the final voice. Listen to the joins, check sync at three points, then deliver the video with attach_file and the voice file on its own if useful.`,
+  },
+  {
+    name: "B-roll and Stock Footage",
+    description: "Find, generate and place B-roll that covers cuts and shows the story",
+    body: `Cover jump cuts and illustrate what is being said with shots that match the words.
+
+1. Read the transcript and mark B-roll moments: every noun or claim that can be shown, every jump cut longer than about 3 seconds on one face, and lists or numbers that suit a graphic. Aim for a visual change every 3 to 6 seconds on social, slower on long-form.
+2. Sources, in order: the user's own footage first (scan it with scenedetect thumbnails), then free licensed stock: the Pexels API (\`https://api.pexels.com/videos/search?query=...&orientation=portrait\`, key from the user) or Pixabay, then the bot's own image or video generation when nothing fits, then motion graphics (Motion Graphics Video skill) for numbers, maps and lists. Keep a credits.txt of every source and its license; never use footage from films, TV, or other creators without the right to.
+3. Conform every clip before placing it: same resolution, aspect, fps and color space as the edit (\`scale=...:force_original_aspect_ratio=increase,crop=...,fps=30,format=yuv420p\`). Turn stills into motion with a slow zoompan so nothing sits frozen.
+4. Place B-roll over the main audio, not instead of it: \`overlay=enable='between(t,A,B)'\`, starting on the spoken word it illustrates and lasting 2 to 5 seconds. Add a short crossfade only if a hard cut feels jarring.
+5. Check frames at each insert for black edges, mismatched color and watermarks, then deliver with attach_file and the credits.`,
+  },
+  {
+    name: "Color Grading",
+    description: "Correct, match and grade video color for a consistent cinematic look",
+    body: `Grade in two passes: correct and match first, then apply the look. Never grade before shots match.
+
+1. Measure, do not guess: export a frame per shot and view scopes (\`ffmpeg -i in.mp4 -vf "split[a][b];[b]waveform=g=green:fl=1[w];[a][w]vstack" -frames:v 1 work/scope.png\`, or \`vectorscope\` and \`histogram\`). Look at the images.
+2. Correct: set black and white points (\`colorlevels\` or \`curves\`), neutralize casts with \`colorbalance\` or \`colortemperature\`, fix exposure, and keep skin tones near the vectorscope skin line. Log footage (S-Log, V-Log, D-Log) needs its manufacturer's conversion LUT first with \`lut3d\`.
+3. Match: pick a hero shot, then bring every other shot of that scene to it, frame side by side with \`hstack\` until they read the same.
+4. Look: one consistent grade over everything. Teal and orange (\`colorbalance=rs=-.05:bs=.08:rh=.06:bh=-.05\`), warm film (lifted blacks with \`curves=all='0/0.05 1/0.95'\`, slight grain with \`noise=alls=6:allf=t\`), clean commercial (gentle contrast, more saturation), or a .cube LUT the user supplied or one you build with a small Python script. Apply LUTs at partial strength by blending with the corrected shot.
+5. Finish: keep legal range for delivery (\`format=yuv420p\`, tv range), sharpen lightly only if soft (\`unsharp=5:5:0.5\`), compare before and after frames side by side, and deliver the graded file plus the LUT or filter chain so the look can be reused.`,
+  },
+  {
+    name: "Podcast and Audio Cleanup",
+    description: "Clean up voice audio and edit a podcast or interview to broadcast level",
+    body: `Make speech sound like it was recorded in a good room, then edit it tight.
+
+1. Inspect: \`ffmpeg -i in.wav -af ebur128 -f null - 2>&1 | tail -12\` for loudness and \`astats\` for peaks, noise floor and clipping. Listen to a few seconds of the noisiest part.
+2. Clean in this order: high-pass at 70 to 90 Hz, noise reduction (\`afftdn=nf=-25\`, or \`arnndn\` with an RNNoise model for heavy noise), remove clicks (\`adeclick\`), tame room echo gently, de-ess (\`deesser\`), compress (\`acompressor=threshold=-20dB:ratio=3:attack=10:release=200\`), then light EQ presence around 3 to 5 kHz with \`equalizer\`. Do not over-process; voices should not sound underwater.
+3. Edit: transcribe with \`allora-transcribe\`, remove filler words, false starts, long pauses (cap at about 0.6 s) and off-topic tangents from the word timings, with 10 to 20 ms fades at every cut so nothing clicks.
+4. Multi-speaker: align separate tracks, gate each speaker when the other talks, and balance levels so no one is louder.
+5. Master to -16 LUFS integrated and -1 dBTP true peak for podcasts (\`loudnorm\` two-pass), -14 for video platforms. Export WAV for archive and MP3 192k or AAC for publishing, add intro and outro music the user supplied, and write show notes with chapters from the transcript.`,
+  },
+  {
+    name: "Music-synced Montage",
+    description: "Cut a montage, trailer or highlight reel to the beat of a music track",
+    body: `Make an edit that feels musical: cuts land on beats, energy follows the song.
+
+1. Analyse the track: \`/opt/allora/video/bin/python\` with librosa (\`librosa.beat.beat_track\` for tempo and beat times, \`librosa.onset.onset_detect\` for hits, RMS energy for sections). Mark the drop, the build and the outro. Use only music the user supplied or that is licensed for this use.
+2. Rank the footage: scenedetect for shots, then pick the strongest moments (motion, faces, reactions, peaks). Look at the thumbnails.
+3. Map shots to beats in an EDL: short cuts on every beat or half-beat during high energy, longer holds in calm sections, the best shot on the drop. Start each cut on a beat time, snapped to the nearest frame.
+4. Polish: speed ramps into the drop (\`setpts\` segments), flash or zoom accents on big hits, a title card at the start and a logo or call to action at the end, matched color across shots.
+5. Render with the music as the master clock, fade the music out on a phrase end, check that cuts land on beats by listening and by frames at three beat times, then deliver with attach_file.`,
   },
 ];

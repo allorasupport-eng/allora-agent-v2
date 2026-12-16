@@ -1,7 +1,7 @@
 /**
  * Built-in skills for full-stack web and app development on the bot's computer.
  * Generic how-tos only; the packages they default to are baked into the computer image's
- * npm cache (web-warmup/stack), so new projects install from it in seconds.
+ * npm cache (web-warmup/stack and web-warmup/frameworks), so new projects install from it in seconds.
  */
 export const DEV_SKILLS: Array<{ name: string; description: string; body: string }> = [
   {
@@ -82,5 +82,76 @@ export const DEV_SKILLS: Array<{ name: string; description: string; body: string
 3. Deploy with the host's CLI through npx (\`npx vercel\`, \`npx netlify-cli deploy\`, \`npx wrangler pages deploy dist\`), signing in with the user's account the way they choose. Never paste tokens into code or commit them.
 4. Open the live URL, walk the main flow, and run the Site QA and Performance skill against it.
 5. Hand back the live link, how to redeploy (one command or a push), and where the environment variables are set.`,
+  },
+  {
+    name: "React Best Practices",
+    description: "Write clean, fast, accessible React: components, state, hooks, perf",
+    body: `Write React the way a senior front-end engineer reviews it. Apply this to every React build and when asked to refactor or speed up a React app.
+
+1. Components: small and named for what they show, props typed with TypeScript, one component per file once it passes about 150 lines. Composition over configuration: pass children and slots instead of piles of boolean props. Keep presentational and data-fetching parts apart.
+2. State: keep it as local as possible and derive instead of duplicating (compute from props or state during render, never sync with an effect). Server data lives in TanStack Query, URL state in the router's search params, forms in React Hook Form with Zod, and shared client state in context or Zustand only when it is truly global.
+3. Effects: only for syncing with something outside React (subscriptions, timers, the DOM). No effect chains, no fetching in effects when a query library or a server component can do it, and always clean up.
+4. Performance: measure first with the React DevTools profiler. Then fix the cause: stable keys from data ids, lists over about 100 rows virtualized (TanStack Virtual), heavy routes and components lazy-loaded with \`lazy\` and \`Suspense\`, images sized and lazy. Reach for memo, useMemo and useCallback only where the profiler shows wasted renders, or let the React Compiler handle it when the project uses it.
+5. Accessibility: semantic elements before divs, labels on every input, buttons for actions and links for navigation, focus management in dialogs (use Radix or shadcn/ui primitives), and keyboard support for every interaction.
+6. Errors and loading: an error boundary per route, a loading and an empty state for every async view, and user-facing messages instead of raw errors.
+7. Finish by running the type check, the linter and the build, and fix every warning you introduced.`,
+  },
+  {
+    name: "Next.js App",
+    description: "Build a Next.js App Router site or app with server components and SEO",
+    body: `Use Next.js when the user asks for it, or needs server rendering, SEO-heavy pages, or API routes beside the front end. Otherwise the Full-stack App skill's Vite setup is lighter.
+
+1. Scaffold: \`npx create-next-app@latest <name> --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --yes\` (next, react and react-dom are in the npm cache). Add shadcn/ui with \`npx shadcn@latest init\` when the design needs components.
+2. Structure with the App Router: app/ routes with layout.tsx, page.tsx, loading.tsx, error.tsx and not-found.tsx; route groups for sections; components/ and lib/ under src/.
+3. Server first: pages and data fetching are server components by default; add "use client" only to leaves that need state, effects or browser APIs. Fetch on the server, mutate with Server Actions validated by Zod, and revalidate with \`revalidatePath\` or \`revalidateTag\`. Never import secrets into client components; only NEXT_PUBLIC_ variables reach the browser.
+4. Data: Drizzle with SQLite or Postgres as in the Full-stack App skill, or the Supabase Backend skill when the user wants hosted auth and storage.
+5. SEO and speed: \`generateMetadata\` per page, an opengraph-image, sitemap.ts and robots.ts, next/image for every image, next/font for fonts, and static rendering wherever the data allows.
+6. Run \`npm run build\` and fix every type and lint error, then \`npm start\` and walk the main flow in the browser at phone and desktop widths. Deploy with the Deploy skill (Vercel fits Next.js best).`,
+  },
+  {
+    name: "Supabase Backend",
+    description: "Add Supabase auth, Postgres, storage and realtime to a web or mobile app",
+    body: `Use Supabase when the user wants hosted auth, a Postgres database, file storage or realtime without running a server.
+
+1. Project: use the user's Supabase project URL and anon key (ask them to connect it; never ask for the service role key in chat). For local work, \`npx supabase init\` and \`npx supabase start\` run the whole stack in Docker when Docker is available.
+2. Schema as migrations: \`npx supabase migration new <name>\`, write SQL tables with primary keys, foreign keys, created_at defaults and indexes on what you filter by. Apply with \`npx supabase db push\` (remote) or \`db reset\` (local). Generate types: \`npx supabase gen types typescript --local > src/lib/database.types.ts\`.
+3. Row Level Security on every table, always: \`alter table ... enable row level security\` plus policies such as \`using (auth.uid() = user_id)\` for read and \`with check (auth.uid() = user_id)\` for writes. Test that one user cannot read another's rows before calling it done.
+4. Client: \`@supabase/supabase-js\` with the anon key in the browser, \`@supabase/ssr\` for Next.js cookies and server components. The service role key stays server-side only, in an untracked .env.
+5. Auth: email and password or magic link first, OAuth providers when asked; protect routes on the server, and show signed-in, signed-out and loading states.
+6. Storage buckets with policies for uploads, realtime channels for live lists, and Edge Functions only for server work that needs secrets (webhooks, payments, calling AI APIs).
+7. Walk sign up, create, read, update and delete end to end in the browser, then deploy the front end with the Deploy skill.`,
+  },
+  {
+    name: "Flutter App",
+    description: "Build a cross-platform Flutter app for Android, iOS, web and desktop",
+    body: `Use Flutter when the user asks for it or already has a Flutter project. For a React-based phone app use Cross-platform Mobile App instead.
+
+1. Toolchain: check with \`flutter --version\`. If missing, install the stable SDK once (\`git clone https://github.com/flutter/flutter.git -b stable --depth 1 ~/flutter\`, add ~/flutter/bin to PATH, run \`flutter doctor\`), and use the Android SDK in $ANDROID_HOME for APK builds.
+2. Scaffold: \`flutter create --org com.example --platforms android,ios,web <name>\`. Structure lib/ by feature (feature/screens, feature/widgets, feature/data), with go_router for navigation, Riverpod for state, dio or http for APIs, and freezed with json_serializable for models when the data is non-trivial.
+3. Design with Material 3: a ThemeData built from a ColorScheme.fromSeed of the brand color, light and dark themes, text styles from the theme, and responsive layouts with LayoutBuilder for tablet and web.
+4. Data: shared_preferences or drift (SQLite) for local data, supabase_flutter or Firebase only when the user wants a hosted backend, or the API from the Full-stack App skill.
+5. Quality: \`flutter analyze\` clean, widget tests for the main screens with \`flutter test\`.
+6. Preview fast with \`flutter run -d web-server --web-port 8080\` and check it in the computer's browser at phone width. Build an APK with \`flutter build apk --release\` and attach it. iOS builds need a Mac and the user's Apple account; say so instead of attempting them.`,
+  },
+  {
+    name: "Browser Extension",
+    description: "Build a Chrome, Edge or Firefox extension with Manifest V3",
+    body: `Build a working Manifest V3 extension, loadable in one step.
+
+1. Scaffold with WXT (in the npm cache): \`npx wxt@latest init <name> --template react --pm npm\`. It handles the manifest, hot reload, and Chrome and Firefox builds. For a tiny extension a hand-written manifest.json with plain JS is fine.
+2. Pick the parts it needs: popup (quick actions), options page (settings), side panel, content script (reads or changes pages), background service worker (events, alarms, network, messaging), context menu items.
+3. Permissions: ask for the fewest. Prefer \`activeTab\` over broad host permissions, list exact host_permissions when needed, and explain each permission in the README. Never collect browsing data the feature does not need, and never send it anywhere without telling the user.
+4. Messaging between parts with \`browser.runtime.sendMessage\` and typed message shapes; store settings with \`storage.sync\`. Service workers stop when idle, so keep state in storage, not in variables.
+5. Test: \`npm run build\`, load .output/chrome-mv3 as an unpacked extension in the computer's Chromium (\`--load-extension\`), and try the main flow on a real page. Run \`npm run zip\` and attach the zip, with steps to install it unpacked; publishing to the Chrome Web Store needs the user's own developer account.`,
+  },
+  {
+    name: "Desktop App",
+    description: "Turn a web app into a Windows, macOS and Linux desktop app with Tauri",
+    body: `Ship a small, native-feeling desktop app from a web front end.
+
+1. Default to Tauri 2 (tiny bundles, Rust backend): \`npm create tauri-app@latest <name> -- --template react-ts --manager npm --yes\`, or add it to an existing Vite app with \`npm i -D @tauri-apps/cli && npx tauri init\`. It needs Rust (\`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y\`) and on Linux the webkit2gtk and libayatana-appindicator dev packages. Use Electron instead only when the user asks or needs Node APIs throughout.
+2. Keep the app logic in the web front end; put file system, shell and OS work behind Tauri commands with narrow capabilities in src-tauri/capabilities, never blanket permissions.
+3. Desktop polish: window size and min size, a real app icon (\`npx tauri icon icon.png\`), native menus and shortcuts, remembered window state, a system tray only when it helps, and auto-update only with the user's own signing keys.
+4. Build: \`npx tauri build\` makes the installer for the computer's OS (Linux .deb and .AppImage here). Windows and macOS installers need those systems or CI; offer a GitHub Actions workflow with tauri-action that builds all three, and code signing with the user's own certificates.`,
   },
 ];
