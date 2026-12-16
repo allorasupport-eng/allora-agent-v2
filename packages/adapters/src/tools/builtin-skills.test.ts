@@ -228,6 +228,12 @@ describe("built-in skills", () => {
       {
         name: "3D World Builder",
         description: "Build 3D worlds from photos: scenes, models, rigs, Blender, Poly Haven",
+        name: "3D Director",
+        description: "Plan and art-direct 3D assets and scenes, then build them with 3D Modeling",
+      },
+      {
+        name: "3D Modeling",
+        description: "Build 3D objects and scenes, then export GLB, STL, STEP or a PNG preview",
       },
     ]);
   });
