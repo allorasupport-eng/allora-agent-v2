@@ -210,6 +210,24 @@ describe("built-in skills", () => {
       {
         name: "3D Worlds",
         description: "Turn photos, video or a theme into a 3D world with props and rigs",
+        name: "3D Modelling and Animation",
+        description: "Model and animate 3D characters, products and logos (Three.js, Blender)",
+      },
+      {
+        name: "3D Scene Builder",
+        description: "Build realistic real-time 3D scenes of places and objects in three.js",
+      },
+      {
+        name: "3D Filming",
+        description: "Film a cinematic 3D shot in Blender: camera, lighting, sound, render",
+      },
+      {
+        name: "3D Video Studio",
+        description: "Make a cinematic 3D animated video from a prompt, in code, with sound",
+      },
+      {
+        name: "3D World Builder",
+        description: "Build 3D worlds from photos: scenes, models, rigs, Blender, Poly Haven",
       },
     ]);
   });
