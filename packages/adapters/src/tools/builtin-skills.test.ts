@@ -118,6 +118,30 @@ describe("built-in skills", () => {
         description: "Publish a web app to a host and hand back a live link",
       },
       {
+        name: "React Best Practices",
+        description: "Write clean, fast, accessible React: components, state, hooks, perf",
+      },
+      {
+        name: "Next.js App",
+        description: "Build a Next.js App Router site or app with server components and SEO",
+      },
+      {
+        name: "Supabase Backend",
+        description: "Add Supabase auth, Postgres, storage and realtime to a web or mobile app",
+      },
+      {
+        name: "Flutter App",
+        description: "Build a cross-platform Flutter app for Android, iOS, web and desktop",
+      },
+      {
+        name: "Browser Extension",
+        description: "Build a Chrome, Edge or Firefox extension with Manifest V3",
+      },
+      {
+        name: "Desktop App",
+        description: "Turn a web app into a Windows, macOS and Linux desktop app with Tauri",
+      },
+      {
         name: "Video Editor",
         description: "Edit video like a pro: cut, trim, captions, audio, color, export",
       },
@@ -132,6 +156,50 @@ describe("built-in skills", () => {
       {
         name: "Motion Graphics Video",
         description: "Make animated videos from code: intros, explainers, promos, 3D scenes",
+      },
+      {
+        name: "AI Voiceover",
+        description: "Write and record a natural AI voiceover, then mix it under the video",
+      },
+      {
+        name: "B-roll and Stock Footage",
+        description: "Find, generate and place B-roll that covers cuts and shows the story",
+      },
+      {
+        name: "Color Grading",
+        description: "Correct, match and grade video color for a consistent cinematic look",
+      },
+      {
+        name: "Podcast and Audio Cleanup",
+        description: "Clean up voice audio and edit a podcast or interview to broadcast level",
+      },
+      {
+        name: "Music-synced Montage",
+        description: "Cut a montage, trailer or highlight reel to the beat of a music track",
+      },
+      {
+        name: "Reverse Engineer Anything",
+        description: "Figure out how any app, site, API, file or binary works from the outside",
+      },
+      {
+        name: "Web App and API Reverse Engineering",
+        description: "Map a site's hidden API from its traffic and write a working client",
+      },
+      {
+        name: "APK Reverse Engineering",
+        description: "Decompile an Android APK to read its code, API calls and permissions",
+      },
+      {
+        name: "Binary Reverse Engineering",
+        description: "Analyse an executable, library or firmware with radare2, gdb and strace",
+      },
+      {
+        name: "File Format and Protocol Decoding",
+        description: "Decode an unknown file format or network protocol and write a parser",
+      },
+      {
+        name: "Deep Research",
+        description: "Research a question in depth from many sources and write a cited report",
       },
     ]);
   });

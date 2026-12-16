@@ -275,7 +275,8 @@ RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
   && ln -sf ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
   && node --version && npm --version
 # Warm npm cache for web projects: every package the web_project templates, the
-# full-stack skills (web-warmup/stack) and
+# full-stack skills (web-warmup/stack), the Next.js, Supabase and extension skills
+# (web-warmup/frameworks) and
 # the verification engines use, fetched once here so a new project installs in
 # seconds from the local cache instead of minutes from the registry.
 # allora-npm-cache seeds the user's cache from it on first use.
@@ -283,7 +284,7 @@ COPY web-warmup /tmp/web-warmup
 COPY --chmod=755 allora-npm-cache.sh /usr/local/bin/allora-npm-cache
 RUN set -eux; \
   mkdir -p /opt/allora/npm-cache; \
-  for dir in app site-check stack; do \
+  for dir in app site-check stack frameworks; do \
     ( cd /tmp/web-warmup/$dir \
       && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 PUPPETEER_SKIP_DOWNLOAD=1 \
          npm install --no-audit --no-fund --ignore-scripts --cache /opt/allora/npm-cache ); \
@@ -324,7 +325,8 @@ RUN set -eux; \
 
 # The video editing kit, so an edit starts in seconds: yt-dlp for sources, faster-whisper for
 # word-level transcripts (allora-transcribe), PySceneDetect for shot cuts, auto-editor for
-# silence cuts, OpenCV for reframing, and MoviePy for scripted edits, in their own venv with the
+# silence cuts, OpenCV for reframing, MoviePy for scripted edits, edge-tts and Piper for
+# voiceovers, and librosa for beat detection, in their own venv with the
 # CLIs on PATH. The Whisper model named by WHISPER_MODEL is cached in the image; empty skips it.
 # Build with INSTALL_VIDEO=0 to leave the kit out.
 ARG INSTALL_VIDEO=1
@@ -339,8 +341,9 @@ RUN set -eux; \
     apt-get install -y --no-install-recommends sox mkvtoolnix mediainfo fonts-noto-core fonts-roboto; \
     uv venv /opt/allora/video; \
     VIRTUAL_ENV=/opt/allora/video uv pip install --no-cache \
-      yt-dlp faster-whisper "scenedetect[opencv-headless]" auto-editor moviepy pillow numpy srt; \
-    for bin in yt-dlp scenedetect auto-editor; do ln -sf "/opt/allora/video/bin/$bin" "/usr/local/bin/$bin"; done; \
+      yt-dlp faster-whisper "scenedetect[opencv-headless]" auto-editor moviepy pillow numpy srt \
+      edge-tts piper-tts librosa; \
+    for bin in yt-dlp scenedetect auto-editor edge-tts piper; do ln -sf "/opt/allora/video/bin/$bin" "/usr/local/bin/$bin"; done; \
     if [ -n "$WHISPER_MODEL" ]; then \
       /opt/allora/video/bin/python -c "from faster_whisper import WhisperModel; WhisperModel('$WHISPER_MODEL', device='cpu', compute_type='int8')"; \
     fi; \
@@ -371,6 +374,49 @@ RUN set -eux; \
     rm -f "$archive"; \
     ln -sf /opt/craft-anything/bin/craft-anything-cli /usr/local/bin/craft-anything-cli; \
     craft-anything-cli --version; \
+  fi
+
+# The reverse-engineering kit for the Reverse Engineer Anything skills: binutils, gdb, strace,
+# ltrace, binwalk, xxd and UPX from apt; radare2, jadx and Apktool pinned and checksum-verified;
+# and a Python venv with mitmproxy, LIEF, Capstone, pyelftools, Androguard and blackboxprotobuf.
+# jadx and Apktool need Java, so a JRE is added when the Android toolchain did not bring one.
+# Build with INSTALL_REVERSE=0 to leave the kit out.
+ARG INSTALL_REVERSE=1
+ARG RADARE2_VERSION=6.2.6
+ARG JADX_VERSION=1.5.7
+ARG JADX_SHA256=1755e4242ade71a077438723689f404079592ec7764a3a0572f98fef94ebcbf3
+ARG APKTOOL_VERSION=3.0.3
+ARG APKTOOL_SHA256=dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423
+RUN set -eux; \
+  if [ "$INSTALL_REVERSE" = 1 ]; then \
+    apt-get update; \
+    apt-get install -y --no-install-recommends binutils file gdb strace ltrace binwalk xxd upx-ucl sqlite3 tcpdump unzip; \
+    if ! command -v java >/dev/null; then apt-get install -y --no-install-recommends openjdk-17-jre-headless; fi; \
+    case "$TARGETARCH" in \
+      amd64) r2_sha256=0dddf90e217e38a6a658881b9ec7e217198487c75b7f82a332b3cbd30834636f ;; \
+      arm64) r2_sha256=527a8c8a970d5d5013d46ba20d50ef884e33650285c9b3ced64f225b87b7573d ;; \
+      *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/radareorg/radare2/releases/download/${RADARE2_VERSION}/radare2_${RADARE2_VERSION}_${TARGETARCH}.deb" -o /tmp/radare2.deb; \
+    echo "$r2_sha256  /tmp/radare2.deb" | sha256sum -c -; \
+    apt-get install -y --no-install-recommends /tmp/radare2.deb; \
+    rm -f /tmp/radare2.deb; \
+    curl -fsSL "https://github.com/skylot/jadx/releases/download/v${JADX_VERSION}/jadx-${JADX_VERSION}.zip" -o /tmp/jadx.zip; \
+    echo "$JADX_SHA256  /tmp/jadx.zip" | sha256sum -c -; \
+    mkdir -p /opt/jadx; unzip -q /tmp/jadx.zip -d /opt/jadx; rm -f /tmp/jadx.zip; \
+    ln -sf /opt/jadx/bin/jadx /usr/local/bin/jadx; \
+    mkdir -p /opt/apktool; \
+    curl -fsSL "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar" -o /opt/apktool/apktool.jar; \
+    echo "$APKTOOL_SHA256  /opt/apktool/apktool.jar" | sha256sum -c -; \
+    printf '#!/bin/sh\nexec java -jar /opt/apktool/apktool.jar "$@"\n' > /usr/local/bin/apktool; \
+    chmod 755 /usr/local/bin/apktool; \
+    uv venv /opt/allora/re; \
+    VIRTUAL_ENV=/opt/allora/re uv pip install --no-cache \
+      mitmproxy lief capstone pyelftools androguard blackboxprotobuf requests; \
+    for bin in mitmproxy mitmdump androguard; do ln -sf "/opt/allora/re/bin/$bin" "/usr/local/bin/$bin"; done; \
+    r2 -v | head -1; jadx --version; apktool --version; mitmdump --version | head -1; \
+    chmod -R a+rX /opt/allora/re /opt/jadx /opt/apktool; \
+    rm -rf /var/lib/apt/lists/*; \
   fi
 
 USER 1000:1000
