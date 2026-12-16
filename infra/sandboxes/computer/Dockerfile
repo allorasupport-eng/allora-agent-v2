@@ -390,7 +390,7 @@ ARG APKTOOL_SHA256=dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9
 RUN set -eux; \
   if [ "$INSTALL_REVERSE" = 1 ]; then \
     apt-get update; \
-    apt-get install -y --no-install-recommends binutils file gdb strace ltrace binwalk xxd sqlite3 tcpdump unzip; \
+    apt-get install -y --no-install-recommends binutils file gdb strace ltrace binwalk xxd sqlite3 unzip; \
     if ! command -v java >/dev/null; then apt-get install -y --no-install-recommends openjdk-17-jre-headless; fi; \
     case "$TARGETARCH" in \
       amd64) r2_sha256=0dddf90e217e38a6a658881b9ec7e217198487c75b7f82a332b3cbd30834636f ;; \

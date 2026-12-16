@@ -73,7 +73,7 @@ ${AUTHORIZATION_RULE}
 1. Identify: \`file\`, magic bytes (\`xxd | head -4\`), \`binwalk\` for embedded known formats, entropy (\`binwalk -E\`) to spot compression or encryption. Try the obvious first: zip, gzip, zlib (\`python -c "import zlib"\`), SQLite, JSON, MessagePack, CBOR, protobuf (\`blackboxprotobuf\` decodes it without the .proto), base64 inside text.
 2. Compare samples: get several files or messages that differ in one known way (a changed name, a longer list) and diff them (\`cmp -l\`, \`xxd\` side by side). Changes reveal lengths, counts, offsets, endianness and checksums.
 3. Write the structure down as you learn it in work/FORMAT.md: header, fields with offset, type, size and meaning, and how records repeat. Check checksums against CRC32, Adler-32, MD5 and SHA variants over likely ranges.
-4. Network protocols: capture with \`tcpdump -w work/cap.pcap\` or mitmproxy, split into messages, and find the framing (length prefix, delimiter, fixed size) before the fields.
+4. Network protocols: capture with mitmproxy (\`mitmdump -w work/flows\`) or a pcap the user provides, split into messages, and find the framing (length prefix, delimiter, fixed size) before the fields.
 5. Write a parser in Python (or Kaitai Struct if the user wants a spec), test it on every sample, and, when asked, a writer that produces files the original program accepts. Deliver FORMAT.md, the parser, and the samples decoded to JSON.`,
   },
   {
