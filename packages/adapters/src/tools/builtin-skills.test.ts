@@ -200,6 +200,16 @@ describe("built-in skills", () => {
       {
         name: "Deep Research",
         description: "Research a question in depth from many sources and write a cited report",
+        name: "3D Objects",
+        description: "Model a precise 3D part or product and export GLB, STL, STEP or 3MF",
+      },
+      {
+        name: "3D Scenes",
+        description: "Build and render a Blender scene with real materials, lights and props",
+      },
+      {
+        name: "3D Worlds",
+        description: "Turn photos, video or a theme into a 3D world with props and rigs",
       },
     ]);
   });

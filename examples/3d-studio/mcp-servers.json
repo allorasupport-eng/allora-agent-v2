@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "sculta": {
+      "command": "npx",
+      "args": ["-y", "-p", "sculta-3d@0.4.7", "sculta-mcp", "--root", "/data/3d-studio"]
+    },
+    "blender": {
+      "command": "/opt/mcp/bin/mcp-for-blender",
+      "args": [],
+      "env": {
+        "BLENDER_HOST": "localhost",
+        "BLENDER_PORT": "9876",
+        "BLENDER_MCP_SAFE_MODE": "1"
+      }
+    },
+    "mifblender": {
+      "command": "/opt/mcp/bin/mifblender-mcp",
+      "args": [],
+      "env": {
+        "MIF_BLENDER_PORT": "8792",
+        "MIF_TOOL_PACKS": "lean",
+        "MIF_HINTS": "off"
+      }
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { buildSkillMd } from "@rakazo/core";
 import { DEV_SKILLS } from "./dev-skills.prompt.js";
 import { FRONTEND_SKILLS } from "./frontend-skills.prompt.js";
 import { REVERSE_ENGINEERING_SKILLS } from "./reverse-engineering-skills.prompt.js";
+import { STUDIO_3D_SKILLS } from "./studio-3d-skills.prompt.js";
 import { VIDEO_SKILLS } from "./video-skills.prompt.js";
 
 const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [
@@ -198,6 +199,7 @@ Then build in this order: layout and real copy, visual design, motion, then the 
   ...DEV_SKILLS,
   ...VIDEO_SKILLS,
   ...REVERSE_ENGINEERING_SKILLS,
+  ...STUDIO_3D_SKILLS,
 ];
 
 export const BUILTIN_AGENT_SKILLS: Array<{

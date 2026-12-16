@@ -418,6 +418,23 @@ RUN set -eux; \
     chmod -R a+rX /opt/allora/re /opt/jadx /opt/apktool; \
     rm -rf /var/lib/apt/lists/*; \
   fi
+# Optional 3D studio: headless Blender, the Sculta CLI and MCP server, MifBlender, and a Python mesh toolkit
+# (python3d), for the 3D Objects, 3D Scenes and 3D Worlds skills. Off by default because Blender
+# adds about 1 GB; build with INSTALL_3D=1 to include it (docs/3d-studio.md).
+ARG INSTALL_3D=0
+ARG BLENDER_VERSION=4.5.18
+ARG BLENDER_SHA256_AMD64=1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad
+ARG SCULTA_VERSION=0.4.7
+ARG MIFBLENDER_VERSION=1.5.4
+COPY --chmod=755 install-3d-studio.sh install-mifblender.sh /tmp/
+RUN set -eux; \
+  if [ "$INSTALL_3D" = 1 ]; then \
+    sed -i 's/\r$//' /tmp/install-3d-studio.sh /tmp/install-mifblender.sh; \
+    BLENDER_VERSION="$BLENDER_VERSION" BLENDER_SHA256_AMD64="$BLENDER_SHA256_AMD64" \
+      SCULTA_VERSION="$SCULTA_VERSION" MIFBLENDER_VERSION="$MIFBLENDER_VERSION" TARGETARCH="$TARGETARCH" \
+      /tmp/install-3d-studio.sh; \
+  fi; \
+  rm -f /tmp/install-3d-studio.sh /tmp/install-mifblender.sh
 
 USER 1000:1000
 # Start Bash without the wrapper; user-env enables it once both files exist.
