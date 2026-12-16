@@ -200,6 +200,8 @@ describe("built-in skills", () => {
       {
         name: "Deep Research",
         description: "Research a question in depth from many sources and write a cited report",
+      },
+      {
         name: "3D Objects",
         description: "Model a precise 3D part or product and export GLB, STL, STEP or 3MF",
       },
@@ -210,6 +212,8 @@ describe("built-in skills", () => {
       {
         name: "3D Worlds",
         description: "Turn photos, video or a theme into a 3D world with props and rigs",
+      },
+      {
         name: "3D Modelling and Animation",
         description: "Model and animate 3D characters, products and logos (Three.js, Blender)",
       },
@@ -228,6 +232,8 @@ describe("built-in skills", () => {
       {
         name: "3D World Builder",
         description: "Build 3D worlds from photos: scenes, models, rigs, Blender, Poly Haven",
+      },
+      {
         name: "3D Director",
         description: "Plan and art-direct 3D assets and scenes, then build them with 3D Modeling",
       },
