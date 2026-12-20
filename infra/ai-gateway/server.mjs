@@ -22,6 +22,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { handleMedia, mediaStatus } from "./media.mjs";
 
 const PORT = Number(process.env.AI_GATEWAY_PORT || 4100);
 const API_KEY = process.env.AI_GATEWAY_API_KEY || "";
@@ -35,6 +36,9 @@ const RETRY_MAX_STEP_MS = 10_000;
 const MAX_BODY_BYTES = 32 * 1024 * 1024;
 const PUBLIC_MODEL = process.env.AI_GATEWAY_MODEL || "auto:coding";
 const STATE_FILE = process.env.AI_GATEWAY_STATE_FILE || "";
+// The gateway has no published port, so voice endpoints may skip its key: the app's voice
+// settings only accept a keyless connection over plain http on the private network.
+const OPEN_AUDIO = process.env.AI_GATEWAY_OPEN_AUDIO === "1";
 const TASKS = ["chat", "coding", "agent", "vision"];
 
 const env = (name, fallback = "") => process.env[name]?.trim() || fallback;
@@ -439,6 +443,7 @@ function health() {
   return {
     ok: true,
     tasks: Object.fromEntries(TASKS.map((t) => [t, candidates(t).map((u) => u.name)])),
+    media: mediaStatus(),
     upstreams: upstreams.map((u) => {
       rollDay(u, now);
       return {
@@ -459,8 +464,10 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://gateway");
     if (url.pathname === "/health" || url.pathname === "/healthz") return sendJson(res, 200, health());
-    if (API_KEY && req.headers.authorization !== `Bearer ${API_KEY}`)
+    const openAudio = OPEN_AUDIO && url.pathname.startsWith("/v1/audio/");
+    if (API_KEY && !openAudio && req.headers.authorization !== `Bearer ${API_KEY}`)
       return sendJson(res, 401, { error: { message: "Invalid API key" } });
+    if (await handleMedia(req, res, url.pathname, readBody)) return;
     if (url.pathname === "/v1/models" && req.method === "GET") {
       const ids = [...new Set([PUBLIC_MODEL, ...TASKS.map((t) => `auto:${t}`)])];
       return sendJson(res, 200, { object: "list", data: ids.map((id) => ({ id, object: "model", owned_by: "allora" })) });
