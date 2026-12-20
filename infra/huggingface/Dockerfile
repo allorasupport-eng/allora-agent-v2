@@ -8,8 +8,8 @@ FROM node:24.22.3-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends git tini fontconfig fonts-dejavu-core \
   && rm -rf /var/lib/apt/lists/*
 RUN corepack enable && npm install --global --ignore-scripts npm@11.21.2 && npm cache clean --force
-ARG ALLORA_REPO=https://github.com/surendrarongal74-jpg/allora-agent.git
-ARG ALLORA_REF=obscura-live-browser
+ARG ALLORA_REPO=https://github.com/surendrarongal74-jpg/allora-agent-v2.git
+ARG ALLORA_REF=main
 # Bump to rebuild from the latest commit.
 ARG ALLORA_BUILD=1
 WORKDIR /app
