@@ -191,6 +191,13 @@ services:
       # Direct backups, used when the routers are spent. Optional, free, no card.
       ORCAROUTER_API_KEY: ${FREE_MODEL_ORCAROUTER_API_KEY:-}
       NVIDIA_API_KEY: ${FREE_MODEL_NVIDIA_API_KEY:-}
+      # Voice and images (infra/ai-gateway/media.mjs): Groq Whisper and Cloudflare Workers AI.
+      FREE_MODEL_GROQ_API_KEY: ${FREE_MODEL_GROQ_API_KEY:-}
+      FREE_MODEL_CLOUDFLARE_ACCOUNT_ID: ${FREE_MODEL_CLOUDFLARE_ACCOUNT_ID:-}
+      FREE_MODEL_CLOUDFLARE_API_KEY: ${FREE_MODEL_CLOUDFLARE_API_KEY:-}
+      # /v1/audio/* answers without the gateway key (it has no published port), so Voice
+      # settings can use it as a keyless OpenAI-compatible server: http://ai-gateway:4100/v1
+      AI_GATEWAY_OPEN_AUDIO: ${AI_GATEWAY_OPEN_AUDIO:-1}
       # Daily request counts per provider survive restarts here.
       AI_GATEWAY_STATE_FILE: /state/usage.json
     volumes:
@@ -225,7 +232,13 @@ services:
       RAKAZO_FREE_USAGE_RESET_HOUR_UTC: ${RAKAZO_FREE_USAGE_RESET_HOUR_UTC:-18}
       RAKAZO_FREE_USAGE_RESET_MINUTE_UTC: ${RAKAZO_FREE_USAGE_RESET_MINUTE_UTC:-30}
       # Free images with no key from Pollinations.ai; a Pollinations key adds video.
-      MEDIA_GENERATION_PROVIDER: ${MEDIA_GENERATION_PROVIDER:-disabled}
+      # Free images through ai-gateway (FLUX.1 schnell on Cloudflare Workers AI). Needs
+      # FREE_MODEL_CLOUDFLARE_ACCOUNT_ID and FREE_MODEL_CLOUDFLARE_API_KEY; set
+      # MEDIA_GENERATION_PROVIDER=disabled (or pollinations) to turn it off.
+      MEDIA_GENERATION_PROVIDER: ${MEDIA_GENERATION_PROVIDER:-openai}
+      MEDIA_GENERATION_BASE_URL: ${MEDIA_GENERATION_BASE_URL:-http://ai-gateway:4100/v1}
+      MEDIA_GENERATION_API_KEY: ${MEDIA_GENERATION_API_KEY:-${RAKAZO_LOCAL_MODELS_API_KEY}}
+      MEDIA_GENERATION_IMAGE_MODEL: ${MEDIA_GENERATION_IMAGE_MODEL:-flux-1-schnell}
       MEDIA_GENERATION_KEYLESS_INTERVAL_SECONDS: ${MEDIA_GENERATION_KEYLESS_INTERVAL_SECONDS:-}
 
   worker:

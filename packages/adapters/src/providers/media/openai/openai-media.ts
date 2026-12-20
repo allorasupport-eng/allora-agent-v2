@@ -24,6 +24,8 @@ const MODELS = new Map<string, { imageMicros: number; textToken?: number; output
   ["gpt-image-2", { imageMicros: 211_000, textToken: 5, outputToken: 30 }],
   ["gpt-image-1", { imageMicros: 250_000, textToken: 5, outputToken: 40 }],
   ["gpt-image-1-mini", { imageMicros: 52_000, textToken: 2, outputToken: 8 }],
+  // FLUX.1 schnell through the ALLORA AI gateway (Cloudflare Workers AI free allowance).
+  ["flux-1-schnell", { imageMicros: 0 }],
   ["dall-e-3", { imageMicros: 40_000 }],
   ["dall-e-2", { imageMicros: 20_000 }],
 ]);
