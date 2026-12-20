@@ -106,8 +106,8 @@ You need Docker Engine, the Compose plugin, curl, and OpenSSL. No clone or Node 
 the installer installs Docker for you when run as root.
 
 ```bash
-mkdir -p rakazo && cd rakazo &&
-curl -fsSLO https://raw.githubusercontent.com/elie222/rakazo/main/infra/compose/install-images.sh &&
+mkdir -p allora && cd allora &&
+curl -fsSLO https://raw.githubusercontent.com/surendrarongal74-jpg/allora-agent-v2/main/infra/compose/install-images.sh &&
 bash install-images.sh
 ```
 
@@ -163,8 +163,8 @@ You need Node.js 24.15.0 or newer in the 24.x line, or Node.js 26+; pnpm 12;
 and Docker. Node.js 25.x is not supported.
 
 ```bash
-git clone https://github.com/elie222/rakazo.git
-cd rakazo
+git clone https://github.com/surendrarongal74-jpg/allora-agent-v2.git
+cd allora-agent-v2
 cp .env.example .env
 ```
 
