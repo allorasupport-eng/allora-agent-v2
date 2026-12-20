@@ -28,7 +28,7 @@ export async function freeUsageStanding(
 ): Promise<FreeUsageStanding | null> {
   const budget = freeUsageBudget(env);
   if (!budget) return null;
-  const { start } = freeUsageDay(now, budget.resetHourUtc);
+  const { start } = freeUsageDay(now, budget.resetHourUtc, budget.resetMinuteUtc);
   const tally = await readFreeUsageTally(prisma, userId, start);
   return evaluateFreeUsage(tally, budget, now, kind);
 }

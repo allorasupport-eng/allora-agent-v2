@@ -18,6 +18,8 @@ export type FreeUsageBudget = {
   warnPercent: number;
   /** Hour of the day, in UTC, when everyone's budget starts over. */
   resetHourUtc: number;
+  /** Minute past that hour, so a reset can land on a half-hour zone's midnight (18:30 UTC is 00:00 IST). */
+  resetMinuteUtc?: number;
 };
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -29,6 +31,7 @@ export const DEFAULT_FREE_USAGE_BUDGET: FreeUsageBudget = {
   videoCredits: 100,
   warnPercent: 10,
   resetHourUtc: 0,
+  resetMinuteUtc: 0,
 };
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -58,13 +61,18 @@ export function freeUsageBudget(env: Env): FreeUsageBudget | null {
     videoCredits: whole(env, "RAKAZO_FREE_VIDEO_CREDITS", d.videoCredits, 0),
     warnPercent: whole(env, "RAKAZO_FREE_USAGE_WARN_PERCENT", d.warnPercent, 0, 100),
     resetHourUtc: whole(env, "RAKAZO_FREE_USAGE_RESET_HOUR_UTC", d.resetHourUtc, 0, 23),
+    resetMinuteUtc: whole(env, "RAKAZO_FREE_USAGE_RESET_MINUTE_UTC", d.resetMinuteUtc ?? 0, 0, 59),
   };
 }
 
 /** The day the budget is counted over: from the last reset to the next. */
-export function freeUsageDay(now: Date, resetHourUtc: number): { start: Date; resetsAt: Date } {
+export function freeUsageDay(
+  now: Date,
+  resetHourUtc: number,
+  resetMinuteUtc = 0,
+): { start: Date; resetsAt: Date } {
   const start = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), resetHourUtc),
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), resetHourUtc, resetMinuteUtc),
   );
   if (start.getTime() > now.getTime()) start.setTime(start.getTime() - DAY_MS);
   return { start, resetsAt: new Date(start.getTime() + DAY_MS) };
@@ -106,7 +114,7 @@ export function evaluateFreeUsage(
   now: Date,
   kind: FreeUsageKind = "model",
 ): FreeUsageStanding {
-  const { resetsAt } = freeUsageDay(now, budget.resetHourUtc);
+  const { resetsAt } = freeUsageDay(now, budget.resetHourUtc, budget.resetMinuteUtc);
   const credits = freeUsageCredits(tally, budget);
   const left = Math.max(0, budget.dailyCredits - credits.total);
   const percentLeft = Math.floor((left / budget.dailyCredits) * 100);
