@@ -63,6 +63,19 @@ describe("freeUsageDay", () => {
   });
 });
 
+describe("freeUsageDay at a half-hour reset", () => {
+  it("resets at 18:30 UTC, which is midnight in India", () => {
+    const at = new Date("2026-12-20T10:00:00Z");
+    expect(freeUsageDay(at, 18, 30)).toEqual({
+      start: new Date("2026-12-19T18:30:00Z"),
+      resetsAt: new Date("2026-12-20T18:30:00Z"),
+    });
+    expect(
+      freeUsageBudget({ RAKAZO_FREE_USAGE_LIMITS: "1", RAKAZO_FREE_USAGE_RESET_MINUTE_UTC: "30" }),
+    ).toMatchObject({ resetMinuteUtc: 30 });
+  });
+});
+
 describe("evaluateFreeUsage", () => {
   it("spends one budget across chat, images and videos", () => {
     expect(freeUsageCredits({ tokens: 20_500, images: 2, videos: 1 }, budget)).toEqual({

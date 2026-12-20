@@ -68,8 +68,9 @@ services:
       NVIDIA_NIM_API_KEY: ${FREE_MODEL_NVIDIA_API_KEY:-}
       CLOUDFLARE_ACCOUNT_ID: ${FREE_MODEL_CLOUDFLARE_ACCOUNT_ID:-}
       CLOUDFLARE_API_KEY: ${FREE_MODEL_CLOUDFLARE_API_KEY:-}
-      # Keyless Kilo free models (may train on prompts); a last resort when every key is spent.
-      KILO_ENABLED: ${FREE_MODEL_KILO_ENABLED:-true}
+      # Keyless Kilo free models may train on users' prompts, so they stay off unless an operator
+      # turns them on knowingly (FREE_MODEL_KILO_ENABLED=true).
+      KILO_ENABLED: ${FREE_MODEL_KILO_ENABLED:-false}
 
   # Third free router: kaiser-data/free-llm-proxy-router (MIT), pinned release image.
   llm-proxy:
@@ -98,7 +99,72 @@ services:
     volumes:
       - llm-proxy:/home/nonroot/.config
 
-  # One endpoint for ALLORA in front of all three routers: when one is rate-limited, erroring or
+  # Fourth free router: FreeLLMAPI (tashfeenahmed/freellmapi, MIT), 80+ free providers with its own
+  # per-key quota tracking. Same service as docker-compose.freellmapi.yml, here behind ai-gateway.
+  # Needs FREELLMAPI_UNIFIED_KEY and FREELLMAPI_ENCRYPTION_KEY in .env (`openssl rand -hex 32`).
+  freellmapi:
+    image: ${FREELLMAPI_IMAGE:-ghcr.io/tashfeenahmed/freellmapi:latest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      ENCRYPTION_KEY: ${FREELLMAPI_ENCRYPTION_KEY:?Set FREELLMAPI_ENCRYPTION_KEY in .env (openssl rand -hex 32)}
+      FREELLMAPI_UNIFIED_KEY: ${FREELLMAPI_UNIFIED_KEY:?Set FREELLMAPI_UNIFIED_KEY in .env (openssl rand -hex 32)}
+      # Only the api and worker reach it, from one address, so its per-IP limit would throttle
+      # every user at once. The free providers' own limits still apply.
+      PROXY_RATE_LIMIT_RPM: "0"
+      FREELLMAPI_UPDATE_CHECK: "off"
+    # Start the router, wait until it answers, then pin the access key from .env into its settings
+    # (it reads the key on every request). Runs on every start, so a rotated key takes effect.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        if [ "$${#FREELLMAPI_UNIFIED_KEY}" -lt 30 ]; then
+          echo "freellmapi: FREELLMAPI_UNIFIED_KEY must be at least 30 characters" >&2
+          exit 1
+        fi
+        /usr/local/bin/docker-entrypoint.sh node server/dist/index.js &
+        server=$$!
+        trap 'kill -TERM $$server 2>/dev/null' TERM INT
+        until node -e "fetch('http://127.0.0.1:3001/api/ping').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; do
+          kill -0 $$server 2>/dev/null || { wait $$server; exit 1; }
+          sleep 1
+        done
+        cd /app/server
+        # A failed pin must not stop the router: log it and keep serving.
+        if setpriv --reuid=node --regid=node --init-groups -- node -e "
+          const Database = require('better-sqlite3');
+          const db = new Database(process.env.FREEAPI_DB_PATH || '/app/server/data/freeapi.db');
+          db.prepare(\"INSERT INTO settings (key, value) VALUES ('unified_api_key', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value\").run(process.env.FREELLMAPI_UNIFIED_KEY);
+          db.close();
+        "; then
+          echo "freellmapi: access key pinned from FREELLMAPI_UNIFIED_KEY"
+        else
+          echo "freellmapi: could not pin the access key" >&2
+        fi
+        wait $$server
+    ports:
+      - "${FREELLMAPI_BIND:-127.0.0.1}:${FREELLMAPI_PORT:-3001}:3001"
+    volumes:
+      - freellmapi-data:/app/server/data
+    networks:
+      - app
+    # Healthy once the router answers its own ping (the image's own healthcheck path). The model
+    # list is not used: it can fail while providers are still warming up, which kept the app down.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3001/api/ping').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 20
+
+  # One endpoint for ALLORA in front of all the routers: when one is rate-limited, erroring or
   # down, the same request goes to the next (infra/ai-gateway/server.mjs). The API and worker
   # talk only to this service.
   ai-gateway:
@@ -113,8 +179,6 @@ services:
     networks:
       - app
     command: ["node", "/gateway/server.mjs"]
-    volumes:
-      - ./ai-gateway:/gateway:ro
     environment:
       AI_GATEWAY_PORT: "4100"
       # How long one request may wait for a rate-limited free provider to reopen before failing.
@@ -123,10 +187,20 @@ services:
       FREE_LLM_API_KEY: ${RAKAZO_LOCAL_MODELS_API_KEY}
       FREELLM_API_KEY: ${RAKAZO_LOCAL_MODELS_API_KEY}
       PROXY_AUTH_TOKEN: ${RAKAZO_LOCAL_MODELS_API_KEY}
+      FREELLMAPI_UNIFIED_KEY: ${FREELLMAPI_UNIFIED_KEY:-}
+      # Direct backups, used when the routers are spent. Optional, free, no card.
+      ORCAROUTER_API_KEY: ${FREE_MODEL_ORCAROUTER_API_KEY:-}
+      NVIDIA_API_KEY: ${FREE_MODEL_NVIDIA_API_KEY:-}
+      # Daily request counts per provider survive restarts here.
+      AI_GATEWAY_STATE_FILE: /state/usage.json
+    volumes:
+      - ./ai-gateway:/gateway:ro
+      - ai-gateway-state:/state
     depends_on:
       - free-llm
       - freellm
       - llm-proxy
+      - freellmapi
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4100/health"]
       interval: 30s
@@ -147,7 +221,9 @@ services:
       RAKAZO_FREE_IMAGE_CREDITS: ${RAKAZO_FREE_IMAGE_CREDITS:-}
       RAKAZO_FREE_VIDEO_CREDITS: ${RAKAZO_FREE_VIDEO_CREDITS:-}
       RAKAZO_FREE_USAGE_WARN_PERCENT: ${RAKAZO_FREE_USAGE_WARN_PERCENT:-}
-      RAKAZO_FREE_USAGE_RESET_HOUR_UTC: ${RAKAZO_FREE_USAGE_RESET_HOUR_UTC:-}
+      # Everyone's day starts over at midnight India time (18:30 UTC) unless set otherwise.
+      RAKAZO_FREE_USAGE_RESET_HOUR_UTC: ${RAKAZO_FREE_USAGE_RESET_HOUR_UTC:-18}
+      RAKAZO_FREE_USAGE_RESET_MINUTE_UTC: ${RAKAZO_FREE_USAGE_RESET_MINUTE_UTC:-30}
       # Free images with no key from Pollinations.ai; a Pollinations key adds video.
       MEDIA_GENERATION_PROVIDER: ${MEDIA_GENERATION_PROVIDER:-disabled}
       MEDIA_GENERATION_KEYLESS_INTERVAL_SECONDS: ${MEDIA_GENERATION_KEYLESS_INTERVAL_SECONDS:-}
@@ -161,3 +237,5 @@ services:
 volumes:
   free-llm:
   llm-proxy:
+  freellmapi-data:
+  ai-gateway-state:
