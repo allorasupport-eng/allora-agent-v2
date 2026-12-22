@@ -6,7 +6,8 @@ import type { LocalModelEngine } from "../engine/model-engine";
 export type AppStateSource = {
   addEventListener(
     type: AppStateEvent,
-    listener: (state: AppStateStatus) => void,
+    // A memory warning passes no state.
+    listener: (...state: [] | [AppStateStatus]) => void,
   ): NativeEventSubscription;
 };
 
@@ -26,7 +27,7 @@ export function watchAppLifecycle(
     stopAnswer();
     void bestEffort("unload the local model", engine.unload());
   };
-  const change = appState.addEventListener("change", (state) => {
+  const change = appState.addEventListener("change", (state?: AppStateStatus) => {
     if (state === "active") {
       void bestEffort("mark the app in front", engine.setForeground(true));
     } else if (state === "background") {
