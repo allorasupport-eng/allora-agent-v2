@@ -32,7 +32,7 @@ export function memoryConversationFiles(): ConversationFileIo & { files: Map<str
 }
 
 /** Model files on a pretend phone: the installed ids, each starting with the model header. */
-export function fakeModelFiles(installed: string[], header = MODEL_HEADER): ModelFiles {
+export function fakeModelFiles(installed: string[], header: Uint8Array = MODEL_HEADER): ModelFiles {
   const onDisk = new Set(installed);
   return {
     isInstalled: async (model) => onDisk.has(model.id),
