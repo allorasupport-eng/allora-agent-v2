@@ -1277,6 +1277,26 @@ describe("built-in public compatible host", () => {
     ).resolves.toEqual(["chat-model", "untagged-model"]);
     expect(String(transport.mock.calls[0]?.[0])).toBe("https://api.deepinfra.com/v1/me");
   });
+  it("verifies a publik key with its wallet and leaves out models it lists as unavailable", async () => {
+    const transport = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).endsWith("/api/v1/wallet")
+        ? new Response(null)
+        : Response.json({
+            data: [
+              { id: "publik-balanced", available: true },
+              { id: "vendor/open-model", available: true },
+              { id: "vendor/closed-model", available: false },
+            ],
+          }),
+    );
+    await expect(
+      probeOpenAiCompatibleModels(
+        { baseUrl: "https://publikhq.com/api/v1", apiKey: "fake-key" },
+        transport,
+      ),
+    ).resolves.toEqual(["publik-balanced", "vendor/open-model"]);
+    expect(String(transport.mock.calls[0]?.[0])).toBe("https://publikhq.com/api/v1/wallet");
+  });
   it("does not verify unrelated compatible servers and rejects missing keys", async () => {
     const transport = vi.fn();
     await verifyOpenAiCompatibleApiKey({ baseUrl: "https://other.test/v1" }, transport);

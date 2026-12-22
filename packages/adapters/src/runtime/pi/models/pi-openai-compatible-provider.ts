@@ -526,8 +526,8 @@ export function prepareOpenAiCompatibleConnect(
 
 export type OpenAiCompatibleModelsResponse = {
   object?: string;
-  data?: Array<{ id?: string; metadata?: { tags?: unknown } }>;
-  models?: Array<{ id?: string }>;
+  data?: Array<{ id?: string; available?: unknown; metadata?: { tags?: unknown } }>;
+  models?: Array<{ id?: string; available?: unknown }>;
   has_more?: boolean;
   last_id?: string | null;
 };
@@ -540,6 +540,11 @@ const OPENAI_COMPAT_PROBE_HAND_FILL_HINT = "You can still Connect with an explic
 function isTaggedNonChatModel(entry: { id?: string; metadata?: { tags?: unknown } }): boolean {
   const tags = entry?.metadata?.tags;
   return Array.isArray(tags) && tags.length > 0 && !tags.includes("chat");
+}
+
+/** A listed model the server marks unavailable answers every request with an error. */
+function isListedUnavailable(entry: { available?: unknown }): boolean {
+  return entry?.available === false;
 }
 
 function probeModelIds(
@@ -561,7 +566,8 @@ function probeModelIds(
   const ids: string[] = [];
   for (const entry of entries) {
     const id = typeof entry?.id === "string" ? entry.id.trim() : "";
-    if (!id || (opts?.chatOnly && isTaggedNonChatModel(entry))) continue;
+    if (!id || isListedUnavailable(entry) || (opts?.chatOnly && isTaggedNonChatModel(entry)))
+      continue;
     if (id.length > MAX_MODEL_ID_LENGTH || ids.length >= maxModelIds) {
       throw new ConnectionSetupError("Model server returned too many or overly long model ids");
     }
@@ -624,6 +630,7 @@ async function readBoundedJson(
 const KEY_CHECK_URLS: Record<string, string> = {
   "ollama.com": "https://ollama.com/api/balance",
   "api.deepinfra.com": "https://api.deepinfra.com/v1/me",
+  "publikhq.com": "https://publikhq.com/api/v1/wallet",
 };
 
 /** Some compatible servers expose their model list without authenticating. */
