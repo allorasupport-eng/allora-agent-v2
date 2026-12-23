@@ -74,8 +74,12 @@ export type UseLocalChat = LocalChatView & {
  * The local conversation for a chat with `botId`, for the signed-in account. Null while the engine
  * opens, and on platforms without local AI.
  */
-export function useLocalChat(accountId: string, botId: string | undefined): UseLocalChat | null {
-  const { data } = useQuery(phoneModelsQuery, queryClient);
+export function useLocalChat(
+  accountId: string,
+  botId: string | undefined,
+  enabled = true,
+): UseLocalChat | null {
+  const { data } = useQuery({ ...phoneModelsQuery, enabled }, queryClient);
   const phone = data ?? null;
   const controller = phone ? localChatFor(phone, accountId) : null;
   useEffect(() => {
