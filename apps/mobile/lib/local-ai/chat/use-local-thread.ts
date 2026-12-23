@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { useMemo } from "react";
 import type { MobileMessage } from "../../api/mobile-types";
 import { queryClient } from "../../query/query";
+import { localAiEnabled } from "../release/feature-flag";
 import { phoneModelsQuery } from "../screens/use-phone-models";
 import type { LocalChatProblem, LocalThreadMessage, SendToCloud } from "./local-chat-controller";
 import { useExecutionMode, useLocalChat } from "./use-local-chat";
@@ -38,7 +39,7 @@ export function useLocalThread({
   const { t } = useLingui();
   const router = useRouter();
   const mode = useExecutionMode();
-  const on = enabled && mode !== "cloud" && Boolean(botId);
+  const on = enabled && localAiEnabled() && mode !== "cloud" && Boolean(botId);
   const engine = useQuery({ ...phoneModelsQuery, enabled: on }, queryClient);
   const chat = useLocalChat(userId, on ? botId : undefined, on);
   const opening = on && engine.data === undefined && !engine.error;
