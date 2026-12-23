@@ -109,7 +109,9 @@ export function summarize(modelId: string, metrics: GenerationMetric[]): Benchma
 
 export function median(values: readonly (number | undefined)[]): number | undefined {
   const sorted = values.filter((value) => value !== undefined).sort((a, b) => a - b);
-  if (sorted.length === 0) return undefined;
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  const upper = sorted[middle];
+  if (upper === undefined) return undefined;
+  const lower = sorted[middle - 1];
+  return sorted.length % 2 || lower === undefined ? upper : (lower + upper) / 2;
 }
