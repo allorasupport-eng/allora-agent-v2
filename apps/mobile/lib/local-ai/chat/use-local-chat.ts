@@ -5,6 +5,7 @@ import { AppState } from "react-native";
 import { queryClient } from "../../query/query";
 import { readNetworkStatus } from "../downloads/network-status";
 import type { PhoneModels } from "../engine/phone-engine";
+import { openMetricsLog } from "../release/metrics";
 import { phoneModelsQuery } from "../screens/use-phone-models";
 import { executionModeChoice, localChatModelChoice } from "./chat-preferences";
 import { openConversationStore } from "./conversation-store";
@@ -26,6 +27,7 @@ export function localChatFor(phone: PhoneModels, accountId: string): LocalChatCo
   if (current?.phone === phone && current.accountId === accountId) return current.controller;
   current?.controller.stop();
   stopWatching?.();
+  const metrics = openMetricsLog(phoneConversationFiles, accountId);
   const controller = new LocalChatController({
     engine: phone.engine,
     catalog: phone.catalog,
@@ -34,6 +36,9 @@ export function localChatFor(phone: PhoneModels, accountId: string): LocalChatCo
     mode: executionModeChoice,
     model: localChatModelChoice,
     network: readNetworkStatus,
+    recordGeneration: (metric) => {
+      void bestEffort("record local answer metrics", metrics.record(metric));
+    },
   });
   stopWatching = watchAppLifecycle(AppState, phone.engine, () => controller.stop());
   current = { phone, accountId, controller };
