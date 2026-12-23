@@ -40,6 +40,7 @@ import {
   OPENAI_COMPATIBLE_PROVIDER_ID,
   PRIVATE_MODEL_ENDPOINT_MESSAGE,
 } from "../../../models/endpoints/openai-compatible-url.js";
+import { offeredModels } from "../../../models/endpoints/publik-models.js";
 import { declaredVisionModelIds, inputModalities } from "../../../models/model-modalities.js";
 import type { ResolvedAddress, ResolveHostname } from "../../../network/network-address.js";
 import { createAddressCheckedLookup } from "../../../network/network-address.js";
@@ -190,7 +191,10 @@ function openAiCompatibleProvider(
     return {
       ...(options ?? ({} as O)),
       onPayload: async (payload: unknown, payloadModel: Model<Api>) => {
-        const next = ((await upstream?.(payload, payloadModel)) ?? payload) as Record<string, unknown>;
+        const next = ((await upstream?.(payload, payloadModel)) ?? payload) as Record<
+          string,
+          unknown
+        >;
         if (next && typeof next === "object" && "store" in next) {
           const { store: _store, ...rest } = next;
           return rest;
@@ -551,6 +555,7 @@ function probeModelIds(
   body: OpenAiCompatibleModelsResponse,
   opts?: { catalogProbe?: boolean; chatOnly?: boolean },
   details?: Record<string, ListedModelDetails>,
+  unavailable?: string[],
 ): string[] {
   const { maxModelIds } = modelsProbeLimits(opts?.catalogProbe);
   const entries = Array.isArray(body?.data)
@@ -566,8 +571,12 @@ function probeModelIds(
   const ids: string[] = [];
   for (const entry of entries) {
     const id = typeof entry?.id === "string" ? entry.id.trim() : "";
-    if (!id || isListedUnavailable(entry) || (opts?.chatOnly && isTaggedNonChatModel(entry)))
+    if (!id || (opts?.chatOnly && isTaggedNonChatModel(entry))) continue;
+    if (isListedUnavailable(entry)) {
+      if (unavailable && id.length <= MAX_MODEL_ID_LENGTH && unavailable.length < maxModelIds)
+        unavailable.push(id);
       continue;
+    }
     if (id.length > MAX_MODEL_ID_LENGTH || ids.length >= maxModelIds) {
       throw new ConnectionSetupError("Model server returned too many or overly long model ids");
     }
@@ -708,6 +717,25 @@ export async function probeOpenAiCompatibleModels(
   return listOpenAiCompatibleModels(input, fetchImpl, signal, opts);
 }
 
+/** The models a server offers, and the ones it lists but marks unavailable for now. */
+export async function probeOpenAiCompatibleModelList(
+  input: OpenAiCompatibleListInput,
+  fetchImpl?: typeof fetch,
+  signal?: AbortSignal,
+  opts?: OpenAiCompatibleListOptions,
+): Promise<{ models: string[]; unavailable: string[] }> {
+  const listed: string[] = [];
+  const models = await listOpenAiCompatibleModels(
+    input,
+    fetchImpl,
+    signal,
+    opts,
+    undefined,
+    listed,
+  );
+  return { models, unavailable: offeredModels(new URL(input.baseUrl).hostname, listed) };
+}
+
 /**
  * What the server's model list says about each model that reports anything. For a connection
  * being saved, whose key was already checked.
@@ -729,6 +757,7 @@ async function listOpenAiCompatibleModels(
   signal?: AbortSignal,
   opts?: OpenAiCompatibleListOptions,
   details?: Record<string, ListedModelDetails>,
+  unavailable?: string[],
 ): Promise<string[]> {
   const baseUrl = assertAllowedOpenAiCompatibleUrl(input.baseUrl, opts);
   assertHttpsForKeyedOpenAiCompatibleUrl(
@@ -780,12 +809,14 @@ async function listOpenAiCompatibleModels(
         body,
         { ...opts, chatOnly: baseUrl.hostname === "api.deepinfra.com" },
         details,
+        unavailable,
       );
       if (ids.length + pageIds.length > maxModelIds) {
         throw new ConnectionSetupError("Model server returned too many or overly long model ids");
       }
       ids.push(...pageIds);
-      if (input.apiProtocol !== "anthropic-messages" || body.has_more !== true) return ids;
+      if (input.apiProtocol !== "anthropic-messages" || body.has_more !== true)
+        return offeredModels(baseUrl.hostname, ids);
       const cursor = typeof body.last_id === "string" ? body.last_id : "";
       if (
         !cursor.trim() ||
