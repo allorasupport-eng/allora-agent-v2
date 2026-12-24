@@ -51,3 +51,11 @@ crash journal (apps/mobile/lib/local-ai/engine and
 apps/mobile/lib/local-ai/policy/init-chain.ts) are adapted from AntiChat in the
 same way; the load chain's control flow and GPU layer sizing port Off Grid's
 llmHelpers.ts and llmDeviceLimits.ts. The MIT License text is reproduced above.
+The speed calibration, low-memory policy and store-fit labels
+(apps/mobile/lib/local-ai/policy/calibration.ts, low-memory.ts and
+compatibility.ts, with calibration.test.ts and low-memory.test.ts) are ported
+from AntiChat's src/antichat/engine/models/policy/calibration.ts, lowMemory.ts
+and storeFit.ts. The publik model-list, wallet and install handling
+(packages/adapters/src/providers/model-account/publik/) adapts AntiChat's
+src/publik/cloud.ts and src/publik/publik.ts; AntiChat's app token is not
+included. docs/antichat-reuse-report.md lists every reused file.

@@ -5,9 +5,13 @@ import type { Catalog, CatalogModel } from "../catalog/catalog-types";
 import type { DeviceProfile } from "../device/device-types";
 import type { ModelFiles } from "../downloads/model-download";
 import { DownloadFailed, DownloadStopped } from "../downloads/resumable-download";
+import type { CalibrationVerdict, SpeedRecord, SpeedRecords } from "../policy/calibration";
+import { judgeCalibration, SpeedMeter, speedRecordsSchema } from "../policy/calibration";
 import type { NetworkStatus } from "../policy/download-policy";
 import type { AttemptKind } from "../policy/init-chain";
 import { InitChainError, planInitAttempts, runInitChain } from "../policy/init-chain";
+import type { LowMemoryAction, MemoryPressure } from "../policy/low-memory";
+import { reactToLowMemory } from "../policy/low-memory";
 import type { DemotionReason, ModelChoice, SelectionHistory } from "../policy/select-model";
 import { bestChoiceFor, selectModel } from "../policy/select-model";
 import type {
@@ -36,7 +40,20 @@ export type LocalModelEngineOptions = {
   network: () => Promise<NetworkStatus>;
   /** App build and OS version. When either changes, earlier crashes are forgotten. */
   runtimeVersion: string;
+  /** Clock for speed measurement and memory-pressure windows; tests pass their own. */
+  now?: () => number;
 };
+
+/** A model measured under the speed floor: offered a smaller one once, never picked automatically again. */
+export type SlowModelNotice = {
+  modelId: string;
+  tokensPerSecond: number;
+  floor: number;
+  offerModelId: string | null;
+};
+
+/** Memory ran out twice in a short time, so the phone moved to a smaller model. */
+export type LowMemoryNotice = { from: string; to: string };
 
 /** The app died in native code last time, while loading or answering with this model. */
 export type CrashRecovery = {
@@ -56,6 +73,7 @@ export type LoadOutcome =
   | { kind: "not_installed"; status: ModelStatus };
 
 const DEMOTED = "demoted";
+const SPEEDS = "speeds";
 /** Every weights file the runtime reads starts with these four ASCII bytes: "GGUF". */
 const MODEL_MAGIC = [0x47, 0x47, 0x55, 0x46];
 const demotedSchema = z.record(
@@ -83,6 +101,11 @@ export class LocalModelEngine {
   private answering = false;
   private inFront = true;
   private changes = 0;
+  private speeds: SpeedRecords = {};
+  private meter: { modelId: string; meter: SpeedMeter } | null = null;
+  private releases: number[] = [];
+  private slowNotice: SlowModelNotice | null = null;
+  private memoryNotice: LowMemoryNotice | null = null;
 
   constructor(private readonly options: LocalModelEngineOptions) {
     this.journal = new LoadJournal(options.store);
@@ -106,6 +129,32 @@ export class LocalModelEngine {
     return { demoted: { ...this.demoted } };
   }
 
+  /** The speed measured for this model on this phone, kept between launches. */
+  speedOf(modelId: string): SpeedRecord | undefined {
+    return this.speeds[modelId];
+  }
+
+  /** Every measured speed, for the model store's labels. */
+  measuredSpeeds(): SpeedRecords {
+    return { ...this.speeds };
+  }
+
+  /** Set once when a model is measured under the floor; the chat shows it and calls `dismissNotices`. */
+  get slowModelNotice(): SlowModelNotice | null {
+    return this.slowNotice;
+  }
+
+  get lowMemoryNotice(): LowMemoryNotice | null {
+    return this.memoryNotice;
+  }
+
+  dismissNotices(): void {
+    if (!this.slowNotice && !this.memoryNotice) return;
+    this.slowNotice = null;
+    this.memoryNotice = null;
+    this.changed();
+  }
+
   get loadedModelId(): string | null {
     return this.loaded?.modelId ?? null;
   }
@@ -113,6 +162,7 @@ export class LocalModelEngine {
   /** Call once at launch, before anything is loaded. */
   async start(): Promise<CrashRecovery | null> {
     this.demoted = await this.readDemotions();
+    this.speeds = await this.readSpeeds();
     const crash = await this.journal.recoverFromCrash();
     if (await this.journal.resetIfChanged(this.options.runtimeVersion)) {
       this.demoted = Object.fromEntries(
@@ -247,6 +297,10 @@ export class LocalModelEngine {
       });
       const { kind, options } = result.attempt;
       this.loaded = { modelId, handle: result.handle, attempt: kind, runtime };
+      // Measure the first answers of a model this phone has not timed yet (AntiChat's calibration).
+      this.meter = this.speeds[modelId]
+        ? null
+        : { modelId, meter: new SpeedMeter(catalog.policy.calibrationSeconds, this.now) };
       const info: LoadedInfo = {
         attempt: kind,
         gpuLayers: options.gpuLayers,
@@ -290,12 +344,108 @@ export class LocalModelEngine {
     if (!loaded) throw new Error("No local model is loaded");
     this.answering = true;
     await this.markAnswer();
+    const meter = this.meter?.modelId === loaded.modelId ? this.meter.meter : null;
+    const counted = meter
+      ? (text: string) => {
+          meter.onTokens(1);
+          onText(text);
+        }
+      : onText;
     try {
-      return await loaded.runtime.generate(loaded.handle, request, onText);
+      return await loaded.runtime.generate(loaded.handle, request, counted);
     } finally {
       this.answering = false;
+      meter?.endSegment();
       await this.journal.finish();
+      if (meter?.done) await this.finishCalibration(loaded.modelId, meter);
     }
+  }
+
+  /**
+   * The OS is short of memory. Frees what `reactToLowMemory` says, in its order; a chat model released
+   * twice inside its window is no longer picked automatically and the next smaller one is named.
+   * The caller has already stopped any answer being written.
+   */
+  async relieveMemoryPressure(level: MemoryPressure = "critical"): Promise<LowMemoryAction[]> {
+    const now = this.now();
+    const actions = reactToLowMemory(
+      {
+        level,
+        loadedModelId: this.loaded?.modelId ?? null,
+        projectorLoaded: false,
+        generating: false,
+        aux: [],
+        recentReleases: this.releases,
+        now,
+      },
+      this.options.catalog,
+    );
+    for (const action of actions) {
+      if (action.type === "release_model") {
+        this.releases = [...this.releases.filter((at) => now - at <= 10 * 60 * 1000), now];
+        await this.unload();
+      } else if (action.type === "demote") {
+        await this.demote(action.from, "low_memory");
+        this.memoryNotice = { from: action.from, to: action.to };
+        this.changed();
+      }
+    }
+    return actions;
+  }
+
+  private get now(): () => number {
+    return this.options.now ?? Date.now;
+  }
+
+  private async finishCalibration(modelId: string, meter: SpeedMeter): Promise<void> {
+    if (this.meter?.meter === meter) this.meter = null;
+    const { catalog } = this.options;
+    const previous = this.speeds[modelId];
+    const verdict: CalibrationVerdict = judgeCalibration(
+      meter.sample(),
+      modelId,
+      catalog,
+      previous,
+    );
+    if (verdict.verdict === "inconclusive") return;
+    const offer = verdict.verdict === "too_slow" ? verdict.offerModelId : null;
+    this.speeds[modelId] = {
+      tokensPerSecond: verdict.tokensPerSecond,
+      measuredAt: this.now(),
+      slowOfferShown: Boolean(previous?.slowOfferShown || offer !== null),
+    };
+    await bestEffort(
+      "save model speeds",
+      this.options.store.set(SPEEDS, JSON.stringify(this.speeds)),
+    );
+    if (verdict.verdict === "too_slow") {
+      // Still selectable by hand; only the automatic pick passes it over from now on.
+      await this.demote(modelId, "too_slow");
+      this.slowNotice = {
+        modelId,
+        tokensPerSecond: verdict.tokensPerSecond,
+        floor: verdict.floor,
+        offerModelId: offer,
+      };
+    }
+    this.changed();
+  }
+
+  private async readSpeeds(): Promise<SpeedRecords> {
+    const raw = await bestEffort("read model speeds", this.options.store.get(SPEEDS));
+    if (!raw) return {};
+    try {
+      const parsed = speedRecordsSchema.safeParse(JSON.parse(raw));
+      return parsed.success ? parsed.data : {};
+    } catch (error) {
+      if (error instanceof SyntaxError) return {};
+      throw error;
+    }
+  }
+
+  private changed(): void {
+    this.changes += 1;
+    for (const listener of this.listeners) listener();
   }
 
   /**

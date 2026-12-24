@@ -86,6 +86,10 @@ export const catalogSchema = z.object({
     preferredMinContextSize: tokens,
     /** Runtime overhead on Android, where weights and working memory share one pool. */
     androidOverheadFactor: z.number().min(1),
+    /** Below this measured speed a model is not picked automatically again (AntiChat: 8 tokens/s). */
+    speedFloorTokPerSec: z.number().positive().default(8),
+    /** Seconds of generation measured after a load before the speed is judged (AntiChat: 5 s). */
+    calibrationSeconds: z.number().positive().default(5),
   }),
   /** Default models, largest first. Stepping down walks this list. */
   ladder: z.array(z.string().min(1)).min(1),

@@ -21,7 +21,11 @@ function fakeAppState() {
 
 function setup() {
   const app = fakeAppState();
-  const engine = { setForeground: vi.fn(async () => {}), unload: vi.fn(async () => {}) };
+  const engine = {
+    setForeground: vi.fn(async () => {}),
+    unload: vi.fn(async () => {}),
+    relieveMemoryPressure: vi.fn(async () => []),
+  };
   const stop = vi.fn();
   const unwatch = watchAppLifecycle(app.source, engine, stop);
   return { app, engine, stop, unwatch };
@@ -43,11 +47,11 @@ describe("watchAppLifecycle", () => {
     expect(engine.unload).not.toHaveBeenCalled();
   });
 
-  it("frees the model on a memory warning", () => {
+  it("stops the answer and hands a memory warning to the engine's low-memory policy", () => {
     const { app, engine, stop } = setup();
     app.emit("memoryWarning");
     expect(stop).toHaveBeenCalled();
-    expect(engine.unload).toHaveBeenCalled();
+    expect(engine.relieveMemoryPressure).toHaveBeenCalledWith("critical");
   });
 
   it("stops listening once unwatched", () => {
@@ -56,5 +60,6 @@ describe("watchAppLifecycle", () => {
     app.emit("change", "background");
     app.emit("memoryWarning");
     expect(engine.unload).not.toHaveBeenCalled();
+    expect(engine.relieveMemoryPressure).not.toHaveBeenCalled();
   });
 });
