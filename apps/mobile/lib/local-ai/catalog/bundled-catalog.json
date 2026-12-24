@@ -4,7 +4,9 @@
   "policy": {
     "minContextSize": 2048,
     "preferredMinContextSize": 4096,
-    "androidOverheadFactor": 1.1
+    "androidOverheadFactor": 1.1,
+    "speedFloorTokPerSec": 8,
+    "calibrationSeconds": 5
   },
   "ladder": ["qwen3.5-9b", "gemma-4-e4b-qat", "gemma-4-e2b-qat", "lfm3-1.7b"],
   "classes": [

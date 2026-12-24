@@ -11,12 +11,13 @@ export type AppStateSource = {
   ): NativeEventSubscription;
 };
 
-type LifecycleEngine = Pick<LocalModelEngine, "setForeground" | "unload">;
+type LifecycleEngine = Pick<LocalModelEngine, "setForeground" | "unload" | "relieveMemoryPressure">;
 
 /**
  * Frees the model's memory when the phone needs it: leaving the app or a memory warning stops the
  * answer being written and unloads the model, so the OS does not kill the app for it. The session
- * loads the model again on the next message.
+ * loads the model again on the next message. A memory warning goes through the engine's low-memory
+ * policy, which also moves the phone to a smaller model when memory runs out twice in a short time.
  */
 export function watchAppLifecycle(
   appState: AppStateSource,
@@ -35,7 +36,10 @@ export function watchAppLifecycle(
       release();
     }
   });
-  const memoryWarning = appState.addEventListener("memoryWarning", release);
+  const memoryWarning = appState.addEventListener("memoryWarning", () => {
+    stopAnswer();
+    void bestEffort("free memory for the phone", engine.relieveMemoryPressure("critical"));
+  });
   return () => {
     change.remove();
     memoryWarning.remove();
