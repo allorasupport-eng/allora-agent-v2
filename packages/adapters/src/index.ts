@@ -196,6 +196,7 @@ export * from "./providers/model-account/publik/publik-account.js";
 export * from "./providers/model-account/publik/publik-catalog.js";
 export * from "./providers/model-account/publik/publik-install.js";
 export * from "./providers/model-account/publik/publik-install-store.js";
+export * from "./providers/model-account/publik/publik-tiers.js";
 export * from "./providers/model-account/publik/publik-usage.js";
 export * from "./providers/model-account/publik/publik-wallet.js";
 export * from "./providers/partner-program/dub/dub-partner-program.js";

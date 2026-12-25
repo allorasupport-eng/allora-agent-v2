@@ -41,6 +41,7 @@ Status: **reused** = copied with only syntax/import changes; **adapted** = AntiC
 | `src/publik/publik.ts` `topUpUrlFrom402` | 402 message + one link | none | Yes | Extended with publik's usage headers and 429 types | `publik-usage.ts` | **adapted (Phase 5)** |
 | — (AntiChat keeps the key in the phone keychain) | Server-side store for each user's publik install key | `@rakazo/db`, secret store | — | New: sealed in the `secrets` table, kind `model_account:publik`, one row per user, deleted with the user | `publik-install-store.ts` | **new (Phase 5)** |
 | — | Optional model-account provider interface, publik implementation and env factory (null without `PUBLIK_APP_TOKEN` + `PUBLIK_INSTALL_SECRET`) | — | — | New | `packages/adapters/src/model-accounts/{model-account-provider,model-account-factory}.ts`, `publik/publik-account.ts` | **new (Phase 5)** |
+| `src/publik/publik.ts` `MODELS` (tiers only) | AntiChat always asks for a tier | none | Partly | New: ALLORA Fast / Balanced / Smart over `publik-fast` / `publik-balanced` / `publik-smart`, each enabled only when the live GET /models lists it; exact-model choice refuses bare aliases, unlisted, unavailable and fellows-only names | `publik/publik-tiers.ts` | **new (Phase 6)** |
 | `src/publik/engine.ts` | Streaming completion engine for publik | OpenAI client | No | ALLORA already streams through its OpenAI-compatible provider (PR #25) | `packages/adapters/src/providers/pi/models/pi-openai-compatible-provider.ts` | not reused (ALLORA's streaming kept) |
 | `src/publik/PublikGate.tsx`, `PublikStartScreen.tsx`, `PublikSignIn.tsx` | Gate before the app; in-app sign-in web view | react-native-webview | No | publik must stay optional in ALLORA, so no gate. The official RN module (publikhq.com/sdk/publik.rn.md) is the source for the mobile sign-in view when it is wired | — | not reused (gate conflicts with ALLORA sign-in) |
 | `publik-app-token.txt` | AntiChat's public app token | — | **Never** | ALLORA registers its own app | env `PUBLIK_APP_TOKEN` | not copied |
@@ -51,6 +52,10 @@ Status: **reused** = copied with only syntax/import changes; **adapted** = AntiC
 ## Phase 5 status
 
 Written and unit-tested with a fake publik (no live calls in tests): install minting, replay and revoked generations, sign-in state, claimed fallback while publik is unreachable, disconnect, telemetry opt-outs, wallet state mapping, catalogue parsing, 402/429 handling and the sealed install store. Not yet wired: the API routes that call `connect`/`status`/`disconnect` and the router's use of `keyFor` (Phases 6–7), and the mobile sign-in view (Phase 9).
+
+## Phase 6 status
+
+The live GET /models of 2026-12-25 (with an install key minted from ALLORA's own app token; no key is stored in the repository) lists all three tiers: `publik-fast` → Claude Haiku 4.5 (not GLM 5.3 Flash as the spec's example said), `publik-balanced` → `xiaomi/mimo-v2.6-pro`, `publik-smart` → `openai/gpt-6-sol`, plus 16 exact pinned names with prices. A trimmed copy of that answer is the test fixture `publik/fixtures/models-2026-12-25.json`. The tiers are enabled from the live list each time, never from this snapshot.
 
 ## Licensing
 
